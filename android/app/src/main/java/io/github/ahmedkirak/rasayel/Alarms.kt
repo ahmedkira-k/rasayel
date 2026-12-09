@@ -48,7 +48,7 @@ object Alarms {
             val why = when {
                 !Popup.allowed(ctx) -> "مفيش إذن Pop-up"
                 !Popup.canShow(ctx) -> "الموبايل مقفول"
-                Popup.show(ctx, id, st.theme) -> return "Pop-up"
+                Popup.show(ctx, id, st.theme, st.popupSeconds) -> return "Pop-up"
                 else -> "الـ Pop-up فشل"
             }
             if (!st.popupFallback) {

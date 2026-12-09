@@ -834,7 +834,22 @@ private fun SettingsScreen(
                             ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
                         }
                     } else {
-                        Muted("بيختفي لوحده بعد 10 ثواني، أو دوس عليه أو اسحبه للجنب.")
+                        Muted("بيختفي لوحده بعد المدة دي، أو لما تدوس عليه أو تسحبه للجنب.")
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("يفضل ظاهر قد إيه؟", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(2, 3, 5, 8, 10, 15, 20).forEach { sec ->
+                            FilterChip(
+                                selected = st.popupSeconds == sec, onClick = { onChange { it.popupSeconds = sec } },
+                                label = { Text("$sec ث") }, shape = CircleShape,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
+                            )
+                        }
                     }
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {

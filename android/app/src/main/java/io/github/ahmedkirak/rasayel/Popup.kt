@@ -28,14 +28,13 @@ import io.github.ahmedkirak.rasayel.core.VerseRef
 import kotlin.math.abs
 
 /**
- * A card that slides in from the side over whatever the user is doing, stays ~10 s,
+ * A card that slides in from the side over whatever the user is doing, stays a few seconds (user's choice),
  * and slides away. Tap it, or swipe it sideways, to hide it.
  * Needs "Display over other apps"; only used while the phone is unlocked and in use.
  */
 object Popup {
     private val main = Handler(Looper.getMainLooper())
     private var current: View? = null
-    private const val SHOW_MS = 10_000L
 
     fun allowed(ctx: Context) = Settings.canDrawOverlays(ctx)
 
@@ -46,16 +45,16 @@ object Popup {
     }
 
     /** Returns true if the card is on screen. Safe to call from any thread (waits up to 3 s for the UI thread). */
-    fun show(ctx: Context, id: String, theme: String): Boolean {
+    fun show(ctx: Context, id: String, theme: String, seconds: Int = 10): Boolean {
         val app = ctx.applicationContext
         val q = Quran.get(app)
         val ref = VerseRef.parse(id)
         val label = q.label(ref)
         val text = q.text(ref)
-        if (Looper.myLooper() == Looper.getMainLooper()) return attach(app, id, label, text, theme)
+        if (Looper.myLooper() == Looper.getMainLooper()) return attach(app, id, label, text, theme, seconds * 1000L)
         val done = java.util.concurrent.CountDownLatch(1)
         var ok = false
-        main.post { ok = attach(app, id, label, text, theme); done.countDown() }
+        main.post { ok = attach(app, id, label, text, theme, seconds * 1000L); done.countDown() }
         done.await(3, java.util.concurrent.TimeUnit.SECONDS)
         return ok
     }
@@ -64,7 +63,7 @@ object Popup {
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.resources.displayMetrics)
 
     @Suppress("UNUSED_PARAMETER")
-    private fun attach(ctx: Context, id: String, label: String, text: String, theme: String): Boolean {
+    private fun attach(ctx: Context, id: String, label: String, text: String, theme: String, showMs: Long): Boolean {
         val wm = ctx.getSystemService(WindowManager::class.java)
         current?.let { runCatching { wm.removeView(it) } }
 
@@ -170,7 +169,7 @@ object Popup {
                         !moved && e.actionMasked == MotionEvent.ACTION_UP -> dismiss(true) // tap = hide
                         else -> {
                             v.animate().translationX(0f).alpha(1f).setDuration(200).setListener(null).start()
-                            main.postAtTime({ dismiss(true) }, root, android.os.SystemClock.uptimeMillis() + SHOW_MS)
+                            main.postAtTime({ dismiss(true) }, root, android.os.SystemClock.uptimeMillis() + showMs)
                         }
                     }
                 }
@@ -184,7 +183,7 @@ object Popup {
         current = root
         root.animate().translationX(0f).alpha(1f).setDuration(420)
             .setInterpolator(DecelerateInterpolator(2.2f)).setListener(null).start()
-        main.postAtTime({ dismiss(true) }, root, android.os.SystemClock.uptimeMillis() + SHOW_MS)
+        main.postAtTime({ dismiss(true) }, root, android.os.SystemClock.uptimeMillis() + showMs)
         return true
     }
 }
