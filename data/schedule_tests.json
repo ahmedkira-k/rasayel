@@ -454,6 +454,246 @@
   {
    "settings": {
     "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": null,
+   "expected": "2026-12-09T10:19"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2026-12-09T10:19"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2026-12-09T10:19"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2026-12-09T22:01"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": null,
+   "expected": "2026-12-09T22:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2026-12-09T22:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2026-12-09T22:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2026-12-09T22:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": null,
+   "expected": "2027-01-01T06:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2027-01-01T06:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2027-01-01T06:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2027-01-01T06:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": null,
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": null,
+   "expected": "2026-12-10T06:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2026-12-10T06:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2026-12-10T06:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 1,
+    "quiet_enabled": true,
+    "quiet_start": "00:00",
+    "quiet_end": "06:00"
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2026-12-10T06:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
     "interval_minutes": 180,
     "quiet_enabled": true,
     "quiet_start": "13:00",

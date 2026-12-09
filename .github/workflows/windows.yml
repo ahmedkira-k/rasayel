@@ -27,7 +27,7 @@ jobs:
             python make_icon.py &&
             pyinstaller --noconfirm --windowed --name Rasayel --icon rasayel.ico \
               --add-data "../data/verses.json;data" --add-data "../data/surahs.json;data" \
-              --add-data "../data/quran-simple.txt;data" \
+              --add-data "../data/quran-simple.txt;data" --add-data "../data/fonts;data/fonts" \
               --collect-submodules winrt --collect-all windows_toasts --collect-all webview \
               rasayel_entry.py
           } 2>&1 | tee windows.log

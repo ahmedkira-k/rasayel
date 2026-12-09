@@ -30,8 +30,22 @@ object Alarms {
         val next = Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire)
         val ms = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val am = ctx.getSystemService(AlarmManager::class.java)
-        am.setWindow(AlarmManager.RTC_WAKEUP, ms, WINDOW_MS, pending(ctx))
+        if (canExact(ctx)) {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending(ctx))
+        } else {
+            am.setWindow(AlarmManager.RTC_WAKEUP, ms, WINDOW_MS, pending(ctx))
+        }
         return next
+    }
+
+    /** Exact alarms need the user's OK on Android 12+ ("Alarms & reminders"). Without it: ±10 min. */
+    fun canExact(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT < 31 || ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+    /** Show one verse the way the user chose: a pop-up if the phone is in use and allowed, else a notification. */
+    fun deliver(ctx: Context, st: AppState, id: String) {
+        if (st.display == "popup" && Popup.canShow(ctx)) Popup.show(ctx, id, st.theme)
+        else Notifier.showVerse(ctx, id)
     }
 }
 
@@ -98,7 +112,7 @@ class AlarmReceiver : BroadcastReceiver() {
             try {
                 val store = Store(ctx)
                 val st = store.load()
-                store.pickNext(st)?.let { Notifier.showVerse(ctx, it) }
+                store.pickNext(st)?.let { Alarms.deliver(ctx, st, it) }
                 st.lastFire = LocalDateTime.now()
                 store.save(st)
                 Alarms.scheduleNext(ctx, st)

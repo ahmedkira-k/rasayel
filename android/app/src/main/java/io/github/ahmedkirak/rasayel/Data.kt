@@ -90,6 +90,8 @@ data class AppState(
     val bag: MutableList<String> = mutableListOf(),
     var lastFire: LocalDateTime? = null,
     var lastVerse: String? = null,
+    var display: String = "notification", // notification | popup
+    var theme: String = "system",         // system | light | dark
 )
 
 class Store(private val ctx: Context) {
@@ -130,6 +132,8 @@ class Store(private val ctx: Context) {
             bag = o.optJSONArray("bag").strings().toMutableList(),
             lastFire = o.optString("last_fire", "").takeIf { it.isNotEmpty() }?.let(LocalDateTime::parse),
             lastVerse = o.optString("last_verse", "").takeIf { it.isNotEmpty() },
+            display = s.optString("display", "notification"),
+            theme = s.optString("theme", "system"),
         )
     }
 
@@ -151,7 +155,9 @@ class Store(private val ctx: Context) {
                 .put("random_start", s.randomStart)
                 .put("random_end", s.randomEnd)
                 .put("random_count", s.randomCount)
-                .put("random_min_gap", s.randomMinGap))
+                .put("random_min_gap", s.randomMinGap)
+                .put("display", st.display)
+                .put("theme", st.theme))
             .put("bag", JSONArray(st.bag))
             .put("last_fire", st.lastFire?.toString() ?: "")
             .put("last_verse", st.lastVerse ?: "")

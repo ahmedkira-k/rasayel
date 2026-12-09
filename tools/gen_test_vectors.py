@@ -22,6 +22,7 @@ def sched_cases():
     S = [
         {"mode": "interval", "interval_minutes": 120, "quiet_enabled": True, "quiet_start": "23:00", "quiet_end": "07:00"},
         {"mode": "interval", "interval_minutes": 45, "quiet_enabled": False},
+        {"mode": "interval", "interval_minutes": 1, "quiet_enabled": True, "quiet_start": "00:00", "quiet_end": "06:00"},
         {"mode": "interval", "interval_minutes": 180, "quiet_enabled": True, "quiet_start": "13:00", "quiet_end": "15:00"},
         {"mode": "fixed", "fixed_times": ["21:00", "09:00", "15:30"]},
         {"mode": "random", "random_start": "08:00", "random_end": "22:00", "random_count": 4, "random_min_gap": 45},

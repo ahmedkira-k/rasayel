@@ -58,6 +58,7 @@ android {
     }
 
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/quranAssets"))
+    sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/fontRes"))
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -77,7 +78,11 @@ val copyQuranAssets by tasks.registering(Copy::class) {
     from(dataDir) { include("verses.json", "surahs.json", "quran-simple.txt") }
     into(layout.buildDirectory.dir("generated/quranAssets"))
 }
-tasks.named("preBuild") { dependsOn(copyQuranAssets) }
+val copyFonts by tasks.registering(Copy::class) {
+    from(dataDir.resolve("fonts")) { include("*.ttf") }
+    into(layout.buildDirectory.dir("generated/fontRes/font"))
+}
+tasks.named("preBuild") { dependsOn(copyQuranAssets, copyFonts) }
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")

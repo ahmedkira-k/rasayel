@@ -94,7 +94,7 @@ def next_fire(now: datetime, settings: dict, last_fire: datetime | None) -> date
         raise AssertionError("unreachable")
 
     # interval
-    step = timedelta(minutes=max(30, int(settings.get("interval_minutes", 120))))
+    step = timedelta(minutes=max(1, int(settings.get("interval_minutes", 120))))
     if last_fire is None:
         t = now + step
     else:

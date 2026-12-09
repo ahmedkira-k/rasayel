@@ -74,12 +74,12 @@ class TrayApp:
 
     def _clock(self) -> None:
         """Same rule as the Android alarm: book one time, fire, book the next.
-        Checks the wall clock every 30 s, so sleep/hibernate can't lose a slot,
+        Checks the wall clock every 10 s, so sleep/hibernate can't lose a slot,
         and a slot missed while the PC was off fires once, not as a burst."""
         self._announce_new()
         seen_mtime = self.store.mtime()
         due = self._plan()
-        while not self.stop.wait(30):
+        while not self.stop.wait(10):
             if self.store.mtime() != seen_mtime:  # settings changed in the manager window
                 due = self._plan()
             if datetime.now() >= due:

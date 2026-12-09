@@ -9,3 +9,8 @@ so no one can edit it by hand.
 
 Tanzil Quran Text — Copyright (C) Tanzil Project. License: Creative Commons
 Attribution 3.0. See the header/footer of the text file for the full terms.
+
+# Font
+
+Quran text is shown in **Amiri Quran** (`data/fonts/amiri_quran.ttf`), © The Amiri Project Authors,
+SIL Open Font License 1.1 — see `data/fonts/OFL.txt`. Converted from the `@fontsource/amiri-quran` package (Arabic subset).

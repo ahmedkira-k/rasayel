@@ -171,7 +171,7 @@ object Schedule {
                 error("unreachable")
             }
         }
-        val step = maxOf(30, s.intervalMinutes).toLong()
+        val step = maxOf(1, s.intervalMinutes).toLong()
         var t = if (lastFire == null) now.plusMinutes(step) else {
             val c = lastFire.withSecond(0).withNano(0).plusMinutes(step)
             if (!c.isAfter(now)) now.plusMinutes(1) else c

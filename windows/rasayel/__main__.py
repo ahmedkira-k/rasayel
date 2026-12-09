@@ -20,6 +20,7 @@ def main() -> None:
         q = Quran(data_dir())
         st = Store()
         assert len(q.ayat) == 6236 and st.catalog["verses"]
+        assert manager._html().count("__FONT__") == 0
         next_fire(datetime.now(), {"mode": "random"}, None)
         sys.exit(0)
     if "--manage" in args:

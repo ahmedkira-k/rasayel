@@ -2,56 +2,94 @@ package io.github.ahmedkirak.rasayel
 
 import android.Manifest
 import android.content.Intent
+import android.graphics.Color as AColor
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -59,20 +97,36 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ahmedkirak.rasayel.core.Merge
+import io.github.ahmedkirak.rasayel.core.Schedule
 import io.github.ahmedkirak.rasayel.core.ScheduleSettings
 import io.github.ahmedkirak.rasayel.core.VerseRef
-import java.time.format.DateTimeFormatter
+import io.github.ahmedkirak.rasayel.ui.LocalExtra
+import io.github.ahmedkirak.rasayel.ui.QuranFont
+import io.github.ahmedkirak.rasayel.ui.QuranStyle
+import io.github.ahmedkirak.rasayel.ui.RasayelTheme
+import io.github.ahmedkirak.rasayel.ui.isDark
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 private sealed interface Screen {
     data object Home : Screen
@@ -84,21 +138,20 @@ private sealed interface Screen {
 
 class MainActivity : ComponentActivity() {
     private val openVerse = mutableStateOf<String?>(null)
+    private val resumeTick = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Notifier.ensureChannels(this)
         handle(intent)
         val store = Store(this)
-        setContent {
-            val dark = isSystemInDarkTheme()
-            val colors = if (dark) darkColorScheme(primary = Color(0xFF7FC8A9)) else lightColorScheme(primary = Color(0xFF1F6F54))
-            MaterialTheme(colorScheme = colors) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    App(store, openVerse.value) { openVerse.value = null }
-                }
-            }
-        }
+        setContent { App(this, store, openVerse.value, resumeTick.intValue) { openVerse.value = null } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumeTick.intValue++ // permissions may have changed in system settings
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -111,17 +164,43 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+// ------------------------------------------------------------------ helpers
+
+/** "23:05" -> "11:05 م" */
+private fun fmt12(hm: String): String {
+    val m = Schedule.hm(hm)
+    val h = m / 60
+    val h12 = if (h % 12 == 0) 12 else h % 12
+    return "$h12:${"%02d".format(m % 60)} ${if (h < 12) "ص" else "م"}"
+}
+
+private fun fmtWhen(t: LocalDateTime): String {
+    val day = when (t.toLocalDate()) {
+        LocalDate.now() -> "النهارده"
+        LocalDate.now().plusDays(1) -> "بكرة"
+        else -> "${t.dayOfMonth}/${t.monthValue}"
+    }
+    return "$day ${fmt12("%02d:%02d".format(t.hour, t.minute))}"
+}
+
+private fun ayatCount(n: Int) = when {
+    n == 1 -> "آية واحدة"
+    n == 2 -> "آيتين"
+    n in 3..10 -> "$n آيات"
+    else -> "$n آية"
+}
+
+// ------------------------------------------------------------------ app
+
 @Composable
-private fun App(store: Store, verseFromNotification: String?, consumed: () -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+private fun App(activity: ComponentActivity, store: Store, fromNotification: String?, resumeTick: Int, consumed: () -> Unit) {
+    val ctx = LocalContext.current
     val quran = remember { Quran.get(ctx) }
     val cat = store.catalog
-    var st by remember { mutableStateOf(store.load()) }
-    var rev by remember { mutableIntStateOf(0) } // bump to recompose after in-place edits
+    val st by remember { mutableStateOf(store.load()) }
+    var rev by remember { mutableIntStateOf(0) }
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
-    // Verses that arrived with the last update; captured once, then marked as seen.
-    val freshIds = remember { Merge.new(cat, st.user).toSet() }
+    val fresh = remember { Merge.new(cat, st.user).toSet() }
 
     fun commit() {
         store.save(st)
@@ -129,302 +208,696 @@ private fun App(store: Store, verseFromNotification: String?, consumed: () -> Un
         rev++
     }
 
-    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { rev++ }
     LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 33) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        if (st.user.seenCatalogVersion != cat.version) {
-            Merge.markSeen(cat, st.user)
-        }
+        if (Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (st.user.seenCatalogVersion != cat.version) Merge.markSeen(cat, st.user)
         commit()
     }
-    LaunchedEffect(verseFromNotification) {
-        verseFromNotification?.let { screen = Screen.View(it); consumed() }
-    }
-    BackHandler(enabled = screen != Screen.Home) {
-        screen = if (screen is Screen.Pick) Screen.Add else Screen.Home
+    LaunchedEffect(fromNotification) { fromNotification?.let { screen = Screen.View(it); consumed() } }
+    BackHandler(enabled = screen != Screen.Home) { screen = if (screen is Screen.Pick) Screen.Add else Screen.Home }
+
+    // read so in-place edits (and returning from system settings) recompose
+    val tick = rev + resumeTick
+    val dark = isDark(st.theme, isSystemInDarkTheme())
+    LaunchedEffect(dark) {
+        val bars = if (dark) SystemBarStyle.dark(AColor.TRANSPARENT)
+        else SystemBarStyle.light(AColor.TRANSPARENT, AColor.TRANSPARENT)
+        activity.enableEdgeToEdge(bars, bars)
     }
 
-    val title = when (screen) {
-        Screen.Home -> "رسايل"
-        Screen.Add, is Screen.Pick -> "إضافة آية"
-        Screen.Settings -> "الإعدادات"
-        is Screen.View -> "الآية"
-    }
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(title, fontWeight = FontWeight.Bold) },
-            navigationIcon = {
-                if (screen != Screen.Home) IconButton(onClick = { screen = Screen.Home }) { Icon(Icons.Filled.Close, "رجوع") }
-            },
-            actions = {
-                if (screen == Screen.Home) {
-                    IconButton(onClick = { screen = Screen.Add }) { Icon(Icons.Filled.Add, "إضافة") }
-                    IconButton(onClick = { screen = Screen.Settings }) { Icon(Icons.Filled.Settings, "الإعدادات") }
-                }
-            },
-        )
-    }) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize()) {
-            rev // read so edits recompose
-            when (val s = screen) {
-                Screen.Home -> HomeScreen(quran, Merge.active(cat, st.user), freshIds) { id ->
-                    Merge.remove(cat, st.user, id); commit()
-                }
-                Screen.Add -> AddScreen(quran) { su, a -> screen = Screen.Pick(su, a) }
-                is Screen.Pick -> PickScreen(quran, s.surah, s.ayah) { id ->
-                    Merge.add(cat, st.user, id); commit(); screen = Screen.Home
-                }
-                Screen.Settings -> SettingsScreen(st.settings, st, onSave = { st.settings = it; commit() }, onRestore = {
-                    Merge.restoreDefaults(st.user); commit()
-                }, onTest = { store.pickNext(st)?.let { Notifier.showVerse(ctx, it) }; store.save(st) })
-                is Screen.View -> ViewScreen(quran, s.id)
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeScreen(q: Quran, ids: List<String>, fresh: Set<String>, onRemove: (String) -> Unit) {
-    var confirm by remember { mutableStateOf<String?>(null) }
-    if (ids.isEmpty()) {
-        Text("مفيش آيات. دوس + عشان تضيف، أو رجّع الآيات الافتراضية من الإعدادات.", Modifier.padding(24.dp))
-        return
-    }
-    LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(ids, key = { it }) { id ->
-            val ref = VerseRef.parse(id)
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(q.label(ref), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                        if (id in fresh) {
-                            Spacer(Modifier.width(8.dp))
-                            Text("جديد", Modifier
-                                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 6.dp, vertical = 1.dp),
-                                color = MaterialTheme.colorScheme.onPrimary, fontSize = 11.sp)
+    RasayelTheme(st.theme) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                AnimatedContent(
+                    targetState = screen,
+                    transitionSpec = {
+                        (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 12 }) togetherWith fadeOut(tween(140))
+                    },
+                    label = "screens",
+                ) { s ->
+                    when (s) {
+                        Screen.Home -> HomeScreen(
+                            quran, st, tick, Merge.active(cat, st.user), fresh,
+                            onRemove = { id -> Merge.remove(cat, st.user, id); commit() },
+                            onUndo = { id -> Merge.add(cat, st.user, id); commit() },
+                            go = { screen = it },
+                        )
+                        Screen.Add -> AddScreen(quran, back = { screen = Screen.Home }) { su, a -> screen = Screen.Pick(su, a) }
+                        is Screen.Pick -> PickScreen(quran, s.surah, s.ayah, back = { screen = Screen.Add }) { id ->
+                            Merge.add(cat, st.user, id); commit(); screen = Screen.Home
                         }
-                        Spacer(Modifier.weight(1f))
-                        IconButton(onClick = { confirm = id }) { Icon(Icons.Filled.Close, "شيل") }
+                        Screen.Settings -> SettingsScreen(
+                            st, tick, back = { screen = Screen.Home },
+                            onChange = { block -> block(st); commit() },
+                            onRestore = { Merge.restoreDefaults(st.user); commit() },
+                            onTest = { store.pickNext(st)?.let { Alarms.deliver(ctx, st, it) }; store.save(st) },
+                        )
+                        is Screen.View -> ViewScreen(quran, s.id, back = { screen = Screen.Home })
                     }
-                    Text(q.text(ref), fontSize = 19.sp, lineHeight = 34.sp)
                 }
             }
         }
     }
-    confirm?.let { id ->
-        AlertDialog(
-            onDismissRequest = { confirm = null },
-            title = { Text("تشيل الآية دي؟") },
-            text = { Text("تقدر ترجّعها بعدين من «إضافة آية» أو «استرجاع الآيات الافتراضية».") },
-            confirmButton = { TextButton(onClick = { onRemove(id); confirm = null }) { Text("شيل") } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("لأ") } },
-        )
+}
+
+// ------------------------------------------------------------------ building blocks
+
+@Composable
+private fun Pill(text: String, bg: Color, fg: Color) {
+    Text(
+        text, color = fg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.clip(CircleShape).background(bg).padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun TopBar(title: String, back: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع") }
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+        actions()
     }
 }
 
 @Composable
-private fun AddScreen(q: Quran, onPick: (Int, Int) -> Unit) {
+private fun SectionCard(title: String? = null, content: @Composable () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, LocalExtra.current.hairline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(18.dp)) {
+            if (title != null) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(12.dp))
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun Muted(text: String, modifier: Modifier = Modifier, align: TextAlign? = null) {
+    Text(text, color = LocalExtra.current.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = modifier, textAlign = align)
+}
+
+// ------------------------------------------------------------------ home
+
+@Composable
+private fun HomeScreen(
+    q: Quran, st: AppState, tick: Int, ids: List<String>, fresh: Set<String>,
+    onRemove: (String) -> Unit, onUndo: (String) -> Unit, go: (Screen) -> Unit,
+) {
+    val snack = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val next = remember(tick) { Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire) }
+    var hero by remember(ids) { mutableStateOf(st.lastVerse?.takeIf { it in ids } ?: ids.firstOrNull()) }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snack) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { go(Screen.Add) },
+                icon = { Icon(Icons.Filled.Add, null) },
+                text = { Text("أضف آية") },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            )
+        },
+    ) { pad ->
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 8.dp, bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("رسايل", style = MaterialTheme.typography.headlineLarge)
+                        Muted("${ayatCount(ids.size)} شغالة")
+                    }
+                    FilledTonalIconButton(onClick = { go(Screen.Settings) }) { Icon(Icons.Filled.Settings, "الإعدادات") }
+                }
+            }
+            hero?.let { h ->
+                item {
+                    HeroCard(q, h, next, onOpen = { go(Screen.View(h)) }, onShuffle = {
+                        hero = ids.filter { it != h }.randomOrNull() ?: h
+                    })
+                }
+            }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)) {
+                    Text("آياتي", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    if (fresh.any { it in ids }) Pill("فيه آيات جديدة", LocalExtra.current.goldSoft, LocalExtra.current.gold)
+                }
+            }
+            if (ids.isEmpty()) item {
+                SectionCard { Muted("مفيش آيات شغالة. دوس «أضف آية»، أو رجّع الآيات الافتراضية من الإعدادات.") }
+            }
+            items(ids, key = { it }) { id ->
+                VerseCard(q, id, id in fresh, onOpen = { go(Screen.View(id)) }) {
+                    onRemove(id)
+                    scope.launch {
+                        snack.currentSnackbarData?.dismiss()
+                        val r = snack.showSnackbar("اتشالت الآية", actionLabel = "تراجع", withDismissAction = true)
+                        if (r == SnackbarResult.ActionPerformed) onUndo(id)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroCard(q: Quran, id: String, next: LocalDateTime, onOpen: () -> Unit, onShuffle: () -> Unit) {
+    val x = LocalExtra.current
+    val ref = VerseRef.parse(id)
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(listOf(x.heroStart, x.heroEnd)))
+            .clickable(onClick = onOpen)
+            .padding(22.dp),
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(x.gold))
+                Spacer(Modifier.width(8.dp))
+                Text("الرسالة الجاية ${fmtWhen(next)}", color = Color.White.copy(alpha = .85f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(q.text(ref), style = QuranStyle.copy(fontSize = 25.sp, lineHeight = 50.sp), color = Color.White, maxLines = 6)
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(q.label(ref), color = x.gold, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = onShuffle) {
+                    Icon(Icons.Filled.Refresh, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("آية تانية", color = Color.White)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerseCard(q: Quran, id: String, isNew: Boolean, onOpen: () -> Unit, onRemove: () -> Unit) {
+    val ref = VerseRef.parse(id)
+    val x = LocalExtra.current
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, x.hairline),
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onOpen),
+    ) {
+        Column(Modifier.padding(start = 18.dp, end = 6.dp, top = 8.dp, bottom = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Pill(q.label(ref), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                if (ref.isPartial) { Spacer(Modifier.width(6.dp)); Pill("جزء", MaterialTheme.colorScheme.surfaceVariant, x.muted) }
+                if (isNew) { Spacer(Modifier.width(6.dp)); Pill("جديد", x.goldSoft, x.gold) }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onRemove) { Icon(Icons.Filled.Close, "شيل", tint = x.muted, modifier = Modifier.size(18.dp)) }
+            }
+            Text(q.text(ref), style = QuranStyle, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(end = 12.dp))
+        }
+    }
+}
+
+// ------------------------------------------------------------------ add
+
+@Composable
+private fun AddScreen(q: Quran, back: () -> Unit, onPick: (Int, Int) -> Unit) {
     var query by remember { mutableStateOf("") }
     var surah by remember { mutableStateOf<Surah?>(null) }
-    Column(Modifier.padding(12.dp)) {
-        OutlinedTextField(query, { query = it; surah = null }, Modifier.fillMaxWidth(),
-            label = { Text("ابحث بكلام الآية أو باسم السورة") }, singleLine = true)
-        Spacer(Modifier.padding(4.dp))
-        val surahHits = if (query.isBlank()) q.surahs else q.surahs.filter {
-            it.name.contains(query.trim()) || it.n.toString() == query.trim()
+    BackHandler(enabled = surah != null) { surah = null }
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+        Column(Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+            TopBar(surah?.let { "سورة ${it.name}" } ?: "أضف آية", back = { if (surah != null) surah = null else back() })
+            if (surah == null) TextField(
+                value = query, onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                placeholder = { Text("ابحث بكلمة من الآية أو اسم السورة") },
+                leadingIcon = { Icon(Icons.Filled.Search, null) },
+                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, "مسح") } },
+                singleLine = true,
+                shape = CircleShape,
+                colors = TextFieldDefaults.colors(
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                ),
+            )
         }
-        val ayahHits = remember(query) { if (surah == null) q.search(query) else emptyList() }
-        LazyColumn {
-            val sur = surah
+    }) { pad ->
+        val sur = surah
+        val hits = remember(query) { q.search(query) }
+        val surahHits = remember(query) {
+            val t = query.trim()
+            if (t.isEmpty()) q.surahs else q.surahs.filter { it.name.contains(t) || it.n.toString() == t }
+        }
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 8.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (sur != null) {
-                item { Text("سورة ${sur.name} — اختار رقم الآية", Modifier.padding(8.dp), fontWeight = FontWeight.Bold) }
+                item { Muted("اختار الآية اللي عايزها") }
                 items((1..sur.ayat).toList()) { a ->
-                    Text("$a  ${q.ayah(sur.n, a)}", Modifier.fillMaxWidth().clickable { onPick(sur.n, a) }.padding(10.dp), maxLines = 2)
-                    HorizontalDivider()
+                    ResultCard("آية $a", q.ayah(sur.n, a)) { onPick(sur.n, a) }
                 }
             } else {
-                if (ayahHits.isNotEmpty()) item { Text("آيات فيها الكلام ده", Modifier.padding(8.dp), fontWeight = FontWeight.Bold) }
-                items(ayahHits) { (s, a) ->
-                    Column(Modifier.fillMaxWidth().clickable { onPick(s, a) }.padding(10.dp)) {
-                        Text("${q.surahs[s - 1].name} · $a", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
-                        Text(q.ayah(s, a), maxLines = 3)
-                    }
-                    HorizontalDivider()
+                if (hits.isNotEmpty()) item { SectionLabel("آيات فيها «${query.trim()}»") }
+                items(hits) { (s, a) -> ResultCard("${q.surahs[s - 1].name} · $a", q.ayah(s, a)) { onPick(s, a) } }
+                if (query.isNotBlank() && hits.isEmpty() && surahHits.isEmpty()) item {
+                    Muted("مفيش نتايج. جرّب كلمة تانية من الآية.", Modifier.padding(8.dp))
                 }
-                item { Text("السور", Modifier.padding(8.dp), fontWeight = FontWeight.Bold) }
-                items(surahHits) { su ->
-                    Text("${su.n}. ${su.name}  (${su.ayat} آية)", Modifier.fillMaxWidth().clickable { surah = su }.padding(12.dp))
-                    HorizontalDivider()
-                }
+                if (surahHits.isNotEmpty()) item { SectionLabel(if (query.isBlank()) "أو اختار من السور" else "سور") }
+                items(surahHits) { su -> SurahRow(su) { surah = su } }
             }
         }
     }
 }
 
-/** Choose the whole ayah, a run of ayat, or some words of it (tap first word, then last word). */
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp, start = 4.dp))
+}
+
+@Composable
+private fun ResultCard(label: String, text: String, onClick: () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, LocalExtra.current.hairline),
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(label, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(text, style = QuranStyle.copy(fontSize = 19.sp, lineHeight = 36.sp), maxLines = 3)
+        }
+    }
+}
+
+@Composable
+private fun SurahRow(su: Surah, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick)
+            .background(MaterialTheme.colorScheme.surface).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) { Text("${su.n}", color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(su.name, style = MaterialTheme.typography.titleMedium)
+            Muted(ayatCount(su.ayat))
+        }
+        Icon(Icons.Filled.KeyboardArrowLeft, null, tint = LocalExtra.current.muted)
+    }
+}
+
+// ------------------------------------------------------------------ pick
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PickScreen(q: Quran, surah: Int, ayah: Int, onAdd: (String) -> Unit) {
+private fun PickScreen(q: Quran, surah: Int, ayah: Int, back: () -> Unit, onAdd: (String) -> Unit) {
     val words = remember(surah, ayah) { q.words(surah, ayah) }
     val max = q.surahs[surah - 1].ayat
     var from by remember { mutableStateOf<Int?>(null) }
     var to by remember { mutableStateOf<Int?>(null) }
     var endAyah by remember { mutableIntStateOf(ayah) }
-    val id = when {
-        from != null -> VerseRef(surah, ayah, ayah, minOf(from!!, to ?: from!!), maxOf(from!!, to ?: from!!)).toId()
-        endAyah > ayah -> VerseRef(surah, ayah, endAyah).toId()
-        else -> VerseRef(surah, ayah, ayah).toId()
+    val lo = from?.let { minOf(it, to ?: it) }
+    val hi = from?.let { maxOf(it, to ?: it) }
+    val ref = when {
+        lo != null -> VerseRef(surah, ayah, ayah, lo, hi)
+        endAyah > ayah -> VerseRef(surah, ayah, endAyah)
+        else -> VerseRef(surah, ayah, ayah)
     }
-    Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
-        Text(q.label(VerseRef.parse(id)), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-        Text("عايز جزء بس؟ دوس على أول كلمة وبعدين آخر كلمة.", fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            words.forEachIndexed { i, w ->
-                val n = i + 1
-                val lo = from?.let { minOf(it, to ?: it) }
-                val hi = from?.let { maxOf(it, to ?: it) }
-                val on = lo != null && n in lo..hi!!
-                Text(w, fontSize = 20.sp, modifier = Modifier
-                    .background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, RoundedCornerShape(6.dp))
-                    .clickable {
-                        endAyah = ayah
-                        when {
-                            from == null || to != null -> { from = n; to = null }
-                            else -> to = n
-                        }
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+        Column(Modifier.statusBarsPadding()) { TopBar("اختار اللي يوصلك", back) }
+    }, bottomBar = {
+        Box(Modifier.background(MaterialTheme.colorScheme.background).navigationBarsPadding().padding(16.dp)) {
+            Button(onClick = { onAdd(ref.toId()) }, modifier = Modifier.fillMaxWidth().height(56.dp), shape = CircleShape) {
+                Icon(Icons.Filled.Check, null); Spacer(Modifier.width(8.dp)); Text("أضف للآيات", fontSize = 16.sp)
+            }
+        }
+    }) { pad ->
+        Column(
+            Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SectionCard {
+                Pill(q.label(VerseRef(surah, ayah, ayah)), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Info, null, tint = LocalExtra.current.muted, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Muted("عايز جزء بس؟ دوس على أول كلمة وبعدين آخر كلمة.")
+                }
+                Spacer(Modifier.height(10.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    words.forEachIndexed { i, w ->
+                        val n = i + 1
+                        val on = lo != null && hi != null && n in lo..hi
+                        Text(
+                            w, fontFamily = QuranFont, fontSize = 23.sp,
+                            color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                                .background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                                .clickable {
+                                    endAyah = ayah
+                                    if (from == null || to != null) { from = n; to = null } else to = n
+                                }
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
                     }
-                    .padding(horizontal = 4.dp, vertical = 2.dp))
-            }
-        }
-        if (from != null) TextButton(onClick = { from = null; to = null }) { Text("الآية كاملة") }
-        if (from == null && ayah < max) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-                Text("لحد آية: $endAyah")
-                Spacer(Modifier.weight(1f))
-                OutlinedButton(onClick = { if (endAyah > ayah) endAyah-- }) { Text("−") }
-                Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { if (endAyah < minOf(max, ayah + 5)) endAyah++ }) { Text("+") }
-            }
-        }
-        HorizontalDivider(Modifier.padding(vertical = 12.dp))
-        Text("هيظهر في النوتفكيشن:", fontSize = 13.sp)
-        Text(q.text(VerseRef.parse(id)), fontSize = 19.sp, lineHeight = 34.sp, modifier = Modifier.padding(vertical = 8.dp))
-        Button(onClick = { onAdd(id) }, Modifier.fillMaxWidth()) { Text("أضف") }
-    }
-}
-
-/** Opened from a notification: the whole ayah, with the chosen part highlighted. */
-@Composable
-private fun ViewScreen(q: Quran, id: String) {
-    val ref = VerseRef.parse(id)
-    Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState())) {
-        Text(q.label(ref), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.padding(6.dp))
-        if (ref.isPartial) {
-            val words = q.words(ref.surah, ref.start)
-            val hl = MaterialTheme.colorScheme.primary
-            val text = androidx.compose.ui.text.buildAnnotatedString {
-                words.forEachIndexed { i, w ->
-                    val on = i + 1 in ref.wordFrom!!..ref.wordTo!!
-                    if (on) pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = hl))
-                    append(w)
-                    if (on) pop()
-                    append(" ")
+                }
+                AnimatedVisibility(from != null) {
+                    TextButton(onClick = { from = null; to = null }) { Text("ارجع للآية كاملة") }
+                }
+                AnimatedVisibility(from == null && ayah < max) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text("كمّل لحد آية $endAyah", style = MaterialTheme.typography.titleMedium)
+                            Muted("لو المعنى محتاج الآيات اللي بعدها")
+                        }
+                        FilledTonalIconButton(onClick = { if (endAyah > ayah) endAyah-- }) { Text("−", fontSize = 20.sp) }
+                        FilledTonalIconButton(onClick = { if (endAyah < minOf(max, ayah + 5)) endAyah++ }) { Icon(Icons.Filled.Add, "زوّد") }
+                    }
                 }
             }
-            Text(text, fontSize = 22.sp, lineHeight = 40.sp)
-        } else {
-            Text(q.text(ref), fontSize = 22.sp, lineHeight = 40.sp)
+            Text("كده هتوصلك", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp))
+            NotificationMock(q.label(ref), q.text(ref))
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NotificationMock(label: String, text: String) {
+    Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp)) {
+            Box(Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Notifications, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text("رسايل · $label", fontSize = 12.sp, color = LocalExtra.current.muted, fontWeight = FontWeight.SemiBold)
+                Text(text, style = QuranStyle.copy(fontSize = 19.sp, lineHeight = 36.sp))
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ reader
+
+@Composable
+private fun ViewScreen(q: Quran, id: String, back: () -> Unit) {
+    val ctx = LocalContext.current
+    val ref = VerseRef.parse(id)
+    val x = LocalExtra.current
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+        Column(Modifier.statusBarsPadding()) {
+            TopBar("", back) {
+                IconButton(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "${q.text(ref)}\n﴿${q.label(ref)}﴾")
+                    }
+                    ctx.startActivity(Intent.createChooser(send, "شارك الآية"))
+                }) { Icon(Icons.Filled.Share, "شارك") }
+            }
+        }
+    }) { pad ->
+        Column(
+            Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(Icons.Filled.Star, null, tint = x.gold, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.height(14.dp))
+            Pill(q.label(ref), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+            Spacer(Modifier.height(26.dp))
+            val big = QuranStyle.copy(fontSize = 28.sp, lineHeight = 58.sp, textAlign = TextAlign.Center)
+            if (ref.isPartial) {
+                val hl = MaterialTheme.colorScheme.primary
+                val dim = x.muted
+                val words = q.words(ref.surah, ref.start)
+                val wf = ref.wordFrom ?: 1
+                val wt = ref.wordTo ?: words.size
+                Text(buildAnnotatedString {
+                    words.forEachIndexed { i, w ->
+                        withStyle(SpanStyle(color = if (i + 1 in wf..wt) hl else dim)) { append(w) }
+                        append(" ")
+                    }
+                }, style = big)
+                Spacer(Modifier.height(18.dp))
+                Muted("الجزء الملوّن هو اللي اخترته، ومعروض في سياق الآية كاملة.", align = TextAlign.Center)
+            } else {
+                Text(q.text(ref), style = big, color = MaterialTheme.colorScheme.onBackground)
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ settings
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsScreen(
-    current: ScheduleSettings,
     st: AppState,
-    onSave: (ScheduleSettings) -> Unit,
+    tick: Int,
+    back: () -> Unit,
+    onChange: ((AppState) -> Unit) -> Unit,
     onRestore: () -> Unit,
     onTest: () -> Unit,
 ) {
-    var s by remember { mutableStateOf(current) }
-    var fixed by remember { mutableStateOf(current.fixedTimes.joinToString("، ")) }
-    val timeRx = Regex("""^([01]?\d|2[0-3]):[0-5]\d$""")
-    fun ok(t: String) = timeRx.matches(t.trim())
-    val fixedList = fixed.split("،", ",", " ").map { it.trim() }.filter { it.isNotEmpty() }
-    val valid = ok(s.quietStart) && ok(s.quietEnd) && ok(s.randomStart) && ok(s.randomEnd) &&
-        (s.mode != "fixed" || (fixedList.isNotEmpty() && fixedList.all(::ok)))
+    val ctx = LocalContext.current
+    val x = LocalExtra.current
+    val s = st.settings
+    var picking by remember { mutableStateOf<Pair<String, (String) -> Unit>?>(null) }
+    fun set(f: (ScheduleSettings) -> ScheduleSettings) = onChange { it.settings = f(it.settings) }
+    val next = remember(tick, s) { Schedule.nextFire(LocalDateTime.now(), s, st.lastFire) }
+    val exactOk = remember(tick) { Alarms.canExact(ctx) }
+    val overlayOk = remember(tick) { Popup.allowed(ctx) }
 
-    Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
-        Text("النوتفكيشن تطلع إمتى؟", fontWeight = FontWeight.Bold)
-        listOf("interval" to "كل فترة ثابتة", "fixed" to "مواعيد ثابتة في اليوم", "random" to "عشوائي جوه وقت معين").forEach { (k, label) ->
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { s = s.copy(mode = k) }) {
-                RadioButton(s.mode == k, { s = s.copy(mode = k) }); Text(label)
-            }
-        }
-        HorizontalDivider(Modifier.padding(vertical = 10.dp))
-        when (s.mode) {
-            "interval" -> {
-                Text("كل قد إيه؟")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(30 to "نص ساعة", 60 to "ساعة", 120 to "ساعتين", 180 to "3 ساعات", 240 to "4 ساعات", 360 to "6 ساعات", 720 to "12 ساعة").forEach { (m, l) ->
-                        FilterChip(s.intervalMinutes == m, { s = s.copy(intervalMinutes = m) }, label = { Text(l) })
+    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
+        Column(Modifier.statusBarsPadding()) { TopBar("الإعدادات", back) }
+    }) { pad ->
+        Column(
+            Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).padding(bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            // ---- timing
+            SectionCard("الرسايل توصل إمتى؟") {
+                val modes = listOf("interval" to "كل فترة", "fixed" to "مواعيد", "random" to "عشوائي")
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    modes.forEachIndexed { i, (k, l) ->
+                        SegmentedButton(
+                            selected = s.mode == k, onClick = { set { it.copy(mode = k) } },
+                            shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                        ) { Text(l) }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("ساعات هدوء (مفيش نوتفكيشن)", Modifier.weight(1f))
-                    Switch(s.quietEnabled, { s = s.copy(quietEnabled = it) })
+                Spacer(Modifier.height(16.dp))
+                when (s.mode) {
+                    "interval" -> {
+                        Muted("كل قد إيه؟")
+                        Spacer(Modifier.height(8.dp))
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(1 to "دقيقة (تجربة)", 5 to "5 دقايق", 15 to "ربع ساعة", 30 to "نص ساعة", 60 to "ساعة",
+                                120 to "ساعتين", 180 to "3 ساعات", 240 to "4 ساعات", 360 to "6 ساعات", 720 to "12 ساعة").forEach { (m, l) ->
+                                FilterChip(
+                                    selected = s.intervalMinutes == m, onClick = { set { it.copy(intervalMinutes = m) } },
+                                    label = { Text(l) }, shape = CircleShape,
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                    ),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("ساعات هدوء", style = MaterialTheme.typography.titleSmall)
+                                Muted("مفيش رسايل في الوقت ده")
+                            }
+                            Switch(s.quietEnabled, { v -> set { it.copy(quietEnabled = v) } })
+                        }
+                        AnimatedVisibility(s.quietEnabled) {
+                            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                TimeTile("من", s.quietStart, Modifier.weight(1f)) { picking = s.quietStart to { v -> set { it.copy(quietStart = v) } } }
+                                TimeTile("لحد", s.quietEnd, Modifier.weight(1f)) { picking = s.quietEnd to { v -> set { it.copy(quietEnd = v) } } }
+                            }
+                        }
+                    }
+                    "fixed" -> {
+                        Muted("كل يوم في المواعيد دي")
+                        Spacer(Modifier.height(8.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            s.fixedTimes.sorted().forEach { t ->
+                                Row(
+                                    Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).padding(start = 14.dp, end = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(fmt12(t), color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
+                                    IconButton(
+                                        onClick = { if (s.fixedTimes.size > 1) set { it.copy(fixedTimes = it.fixedTimes - t) } },
+                                        modifier = Modifier.size(36.dp),
+                                    ) { Icon(Icons.Filled.Close, "شيل", modifier = Modifier.size(16.dp)) }
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = { picking = "12:00" to { v -> set { it.copy(fixedTimes = (it.fixedTimes + v).distinct()) } } },
+                                shape = CircleShape,
+                            ) { Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Text(" موعد") }
+                        }
+                    }
+                    "random" -> {
+                        Muted("هتوصلك في أوقات مختلفة كل يوم، جوه الوقت ده")
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            TimeTile("من", s.randomStart, Modifier.weight(1f)) { picking = s.randomStart to { v -> set { it.copy(randomStart = v) } } }
+                            TimeTile("لحد", s.randomEnd, Modifier.weight(1f)) { picking = s.randomEnd to { v -> set { it.copy(randomEnd = v) } } }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("كام مرة في اليوم", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            FilledTonalIconButton(onClick = { if (s.randomCount > 1) set { it.copy(randomCount = it.randomCount - 1) } }) { Text("−", fontSize = 20.sp) }
+                            Text("${s.randomCount}", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(horizontal = 10.dp))
+                            FilledTonalIconButton(onClick = { if (s.randomCount < 12) set { it.copy(randomCount = it.randomCount + 1) } }) { Icon(Icons.Filled.Add, "زوّد") }
+                        }
+                    }
                 }
-                if (s.quietEnabled) Row {
-                    TimeField("من", s.quietStart, Modifier.weight(1f)) { s = s.copy(quietStart = it) }
-                    Spacer(Modifier.width(8.dp))
-                    TimeField("لحد", s.quietEnd, Modifier.weight(1f)) { s = s.copy(quietEnd = it) }
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(x.gold))
+                    Spacer(Modifier.width(10.dp))
+                    Text("الرسالة الجاية: ${fmtWhen(next)}", fontSize = 14.sp)
+                }
+                if (!exactOk) {
+                    Spacer(Modifier.height(10.dp))
+                    PermissionRow("المواعيد ممكن تتأخر لحد 10 دقايق", "اسمح بـ «المنبّهات والتذكيرات» عشان توصل في معادها بالظبط (مهم لـ «كل دقيقة»).") {
+                        if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
+                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")),
+                        )
+                    }
                 }
             }
-            "fixed" -> OutlinedTextField(fixed, { fixed = it }, Modifier.fillMaxWidth(),
-                label = { Text("المواعيد (24 ساعة)، مثلاً: 09:00، 15:00، 21:00") })
-            "random" -> {
-                Row {
-                    TimeField("من", s.randomStart, Modifier.weight(1f)) { s = s.copy(randomStart = it) }
-                    Spacer(Modifier.width(8.dp))
-                    TimeField("لحد", s.randomEnd, Modifier.weight(1f)) { s = s.copy(randomEnd = it) }
+
+            // ---- display
+            SectionCard("شكل الرسالة") {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OptionCard("نوتفكيشن", "فوق، زي الرسايل", Icons.Filled.Notifications, st.display == "notification", Modifier.weight(1f)) {
+                        onChange { it.display = "notification" }
+                    }
+                    OptionCard("Pop-up", "كارت بيدخل من الجنب على الشاشة", Icons.Filled.Star, st.display == "popup", Modifier.weight(1f)) {
+                        onChange { it.display = "popup" }
+                    }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("كام مرة في اليوم: ${s.randomCount}", Modifier.weight(1f))
-                    OutlinedButton(onClick = { if (s.randomCount > 1) s = s.copy(randomCount = s.randomCount - 1) }) { Text("−") }
-                    Spacer(Modifier.width(8.dp))
-                    OutlinedButton(onClick = { if (s.randomCount < 12) s = s.copy(randomCount = s.randomCount + 1) }) { Text("+") }
+                if (st.display == "popup") {
+                    Spacer(Modifier.height(10.dp))
+                    if (!overlayOk) {
+                        PermissionRow("محتاج إذن «الظهور فوق التطبيقات»", "من غيره هتوصلك نوتفكيشن عادية.") {
+                            ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
+                        }
+                    } else {
+                        Muted("لو الموبايل مقفول أو الشاشة مطفية، هتوصلك نوتفكيشن عادية بدل الـ Pop-up.")
+                    }
                 }
             }
+
+            // ---- theme
+            SectionCard("المظهر") {
+                val themes = listOf("system" to "تلقائي", "light" to "فاتح", "dark" to "غامق")
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    themes.forEachIndexed { i, (k, l) ->
+                        SegmentedButton(
+                            selected = st.theme == k, onClick = { onChange { it.theme = k } },
+                            shape = SegmentedButtonDefaults.itemShape(i, themes.size),
+                        ) { Text(l) }
+                    }
+                }
+            }
+
+            // ---- tools
+            SectionCard("أدوات") {
+                FilledTonalButton(onClick = onTest, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                    Icon(Icons.Filled.Notifications, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("جرّب رسالة دلوقتي")
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = onRestore, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                    Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("رجّع الآيات الافتراضية")
+                }
+                Spacer(Modifier.height(6.dp))
+                Muted("الآيات اللي إنت ضفتها هتفضل زي ما هي.")
+            }
+
+            Muted("لو الرسايل بتتأخر، شيل «رسايل» من توفير البطارية في إعدادات الموبايل.", Modifier.padding(horizontal = 6.dp))
+            Muted("نص القرآن من مشروع تنزيل (tanzil.net) كما هو بدون تعديل · خط أميري قرآن.", Modifier.padding(horizontal = 6.dp))
         }
-        Spacer(Modifier.padding(8.dp))
-        Button(enabled = valid, onClick = {
-            onSave(s.copy(
-                fixedTimes = fixedList.map { it.padStart(5, '0') },
-                quietStart = s.quietStart.trim().padStart(5, '0'), quietEnd = s.quietEnd.trim().padStart(5, '0'),
-                randomStart = s.randomStart.trim().padStart(5, '0'), randomEnd = s.randomEnd.trim().padStart(5, '0'),
-            ))
-        }, modifier = Modifier.fillMaxWidth()) { Text("احفظ") }
-        st.lastFire?.let {
-            Text("آخر نوتفكيشن: ${it.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))}", fontSize = 12.sp,
-                modifier = Modifier.padding(top = 6.dp))
-        }
-        HorizontalDivider(Modifier.padding(vertical = 14.dp))
-        OutlinedButton(onClick = onTest, Modifier.fillMaxWidth()) { Text("جرّب نوتفكيشن دلوقتي") }
-        Spacer(Modifier.padding(4.dp))
-        OutlinedButton(onClick = onRestore, Modifier.fillMaxWidth()) { Text("استرجاع الآيات الافتراضية") }
-        Text("الآيات اللي إنت ضفتها هتفضل زي ما هي.", fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-        Spacer(Modifier.padding(8.dp))
-        Text("لو النوتفكيشن بتتأخر أو مش بتظهر، شيل «رسايل» من توفير البطارية في إعدادات الموبايل.", fontSize = 12.sp)
-        Spacer(Modifier.padding(8.dp))
-        Text("نص القرآن من مشروع تنزيل (tanzil.net) كما هو بدون تعديل.", fontSize = 12.sp)
+    }
+
+    picking?.let { (initial, apply) ->
+        val m = Schedule.hm(initial)
+        val state = rememberTimePickerState(initialHour = m / 60, initialMinute = m % 60, is24Hour = false)
+        AlertDialog(
+            onDismissRequest = { picking = null },
+            confirmButton = { TextButton(onClick = { apply("%02d:%02d".format(state.hour, state.minute)); picking = null }) { Text("تمام") } },
+            dismissButton = { TextButton(onClick = { picking = null }) { Text("إلغاء") } },
+            text = { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { TimePicker(state = state) } },
+        )
     }
 }
 
 @Composable
-private fun TimeField(label: String, value: String, modifier: Modifier, onChange: (String) -> Unit) {
-    OutlinedTextField(value, onChange, modifier, label = { Text(label) }, singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), placeholder = { Text("23:00") })
+private fun TimeTile(label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clip(MaterialTheme.shapes.medium).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Muted(label)
+        Text(fmt12(value), style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+private fun OptionCard(title: String, desc: String, icon: ImageVector, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Column(
+        modifier.clip(MaterialTheme.shapes.medium)
+            .background(if (selected) c.primaryContainer else c.surface)
+            .border(if (selected) 2.dp else 1.dp, if (selected) c.primary else c.outlineVariant, MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick).padding(14.dp),
+    ) {
+        Icon(icon, null, tint = if (selected) c.primary else LocalExtra.current.muted)
+        Spacer(Modifier.height(10.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, color = if (selected) c.onPrimaryContainer else c.onSurface)
+        Text(desc, fontSize = 12.sp, lineHeight = 17.sp, color = if (selected) c.onPrimaryContainer.copy(alpha = .8f) else LocalExtra.current.muted)
+    }
+}
+
+@Composable
+private fun PermissionRow(title: String, desc: String, onFix: () -> Unit) {
+    val x = LocalExtra.current
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(x.goldSoft).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Text(desc, fontSize = 12.sp, lineHeight = 17.sp, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .8f))
+        }
+        Spacer(Modifier.width(8.dp))
+        Button(onClick = onFix, shape = CircleShape) { Text("اسمح") }
+    }
 }

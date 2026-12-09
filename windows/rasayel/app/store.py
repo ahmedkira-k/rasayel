@@ -21,6 +21,7 @@ DEFAULT_SETTINGS = {
     "random_end": "21:00",
     "random_count": 3,
     "random_min_gap": 45,
+    "theme": "system",  # system | light | dark
 }
 
 
