@@ -92,6 +92,7 @@ data class AppState(
     var lastVerse: String? = null,
     var display: String = "notification", // notification | popup
     var theme: String = "system",         // system | light | dark
+    var popupFallback: Boolean = true,    // pop-up can't show (locked/off): send a notification instead?
     val log: MutableList<String> = mutableListOf(),
 )
 
@@ -135,6 +136,7 @@ class Store(private val ctx: Context) {
             lastVerse = o.optString("last_verse", "").takeIf { it.isNotEmpty() },
             display = s.optString("display", "notification"),
             theme = s.optString("theme", "system"),
+            popupFallback = s.optBoolean("popup_fallback", true),
             log = o.optJSONArray("log").strings().toMutableList(),
         )
     }
@@ -159,7 +161,8 @@ class Store(private val ctx: Context) {
                 .put("random_count", s.randomCount)
                 .put("random_min_gap", s.randomMinGap)
                 .put("display", st.display)
-                .put("theme", st.theme))
+                .put("theme", st.theme)
+                .put("popup_fallback", st.popupFallback))
             .put("bag", JSONArray(st.bag))
             .put("last_fire", st.lastFire?.toString() ?: "")
             .put("last_verse", st.lastVerse ?: "")

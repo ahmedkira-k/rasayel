@@ -834,7 +834,15 @@ private fun SettingsScreen(
                             ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
                         }
                     } else {
-                        Muted("بيختفي لوحده بعد 10 ثواني، أو دوس عليه أو اسحبه للجنب. ولو الموبايل مقفول هتوصلك نوتفكيشن عادية بداله.")
+                        Muted("بيختفي لوحده بعد 10 ثواني، أو دوس عليه أو اسحبه للجنب.")
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("لو الموبايل مقفول", style = MaterialTheme.typography.titleSmall)
+                            Muted(if (st.popupFallback) "هتوصلك نوتفكيشن بدل الـ Pop-up" else "مفيش حاجة، والآية تستنى المرة الجاية")
+                        }
+                        Switch(st.popupFallback, { v -> onChange { it.popupFallback = v } })
                     }
                 }
             }

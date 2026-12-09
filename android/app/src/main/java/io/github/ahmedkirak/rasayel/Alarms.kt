@@ -45,10 +45,18 @@ object Alarms {
     /** Show one verse the way the user chose: a pop-up if the phone is in use and allowed, else a notification. */
     fun deliver(ctx: Context, st: AppState, id: String): String {
         if (st.display == "popup") {
-            if (!Popup.allowed(ctx)) { Notifier.showVerse(ctx, id); return "نوتفكيشن (مفيش إذن Pop-up)" }
-            if (!Popup.canShow(ctx)) { Notifier.showVerse(ctx, id); return "نوتفكيشن (الشاشة مقفولة)" }
-            if (Popup.show(ctx, id, st.theme)) return "Pop-up"
-            Notifier.showVerse(ctx, id); return "نوتفكيشن (الـ Pop-up فشل)"
+            val why = when {
+                !Popup.allowed(ctx) -> "مفيش إذن Pop-up"
+                !Popup.canShow(ctx) -> "الموبايل مقفول"
+                Popup.show(ctx, id, st.theme) -> return "Pop-up"
+                else -> "الـ Pop-up فشل"
+            }
+            if (!st.popupFallback) {
+                st.bag.add(0, id) // not shown: keep it for next time
+                return "اتخطّت ($why)"
+            }
+            Notifier.showVerse(ctx, id)
+            return "نوتفكيشن ($why)"
         }
         Notifier.showVerse(ctx, id)
         return if (Notifier.enabled(ctx)) "نوتفكيشن" else "اتمنعت: النوتفكيشن مقفولة للأبلكيشن"
