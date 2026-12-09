@@ -21,7 +21,11 @@ def already_running() -> bool:
 def self_command(*args: str) -> list[str]:
     if getattr(sys, "frozen", False):
         return [sys.executable, *args]
-    return [sys.executable, "-m", "rasayel", *args]
+    # Running from source: prefer pythonw.exe so no console window pops up (at login, for the manager).
+    from pathlib import Path
+    exe = Path(sys.executable)
+    pyw = exe.with_name("pythonw.exe")
+    return [str(pyw if pyw.exists() else exe), "-m", "rasayel", *args]
 
 
 def open_manager(*args: str) -> None:

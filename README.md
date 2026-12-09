@@ -12,6 +12,18 @@
   - Windows: `Rasayel-windows-preview.zip` ← فك الضغط وشغّل `Rasayel.exe`
     (Windows ممكن يحذّر لأن البرنامج مش موقّع: More info ← Run anyway)
 
+### Windows من غير exe (تشغيل Python مباشرة)
+
+محتاج Python 3.11 أو أحدث. نزّل الريبو (Code ← Download ZIP) وفكّه، وبعدين:
+
+```
+cd rasayel\windows
+py -m pip install --user -e .
+pyw -m rasayel
+```
+
+`pyw` بيشغّله من غير نافذة سودا. «تشغيل مع الويندوز» من قايمة الأيقونة شغال بنفس الطريقة.
+
 ## بيعمل إيه
 
 - لستة آيات افتراضية، تقدر تشيل منها وتضيف عليها (آية، كذا آية ورا بعض، أو جزء من آية).
