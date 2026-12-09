@@ -811,7 +811,7 @@ private fun SettingsScreen(
                             ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
                         }
                     } else {
-                        Muted("لو الموبايل مقفول أو الشاشة مطفية، هتوصلك نوتفكيشن عادية بدل الـ Pop-up.")
+                        Muted("بيختفي لوحده بعد 10 ثواني، أو دوس عليه أو اسحبه للجنب. ولو الموبايل مقفول هتوصلك نوتفكيشن عادية بداله.")
                     }
                 }
             }

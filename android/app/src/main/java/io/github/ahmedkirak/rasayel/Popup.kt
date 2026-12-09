@@ -4,7 +4,6 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.app.KeyguardManager
 import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -30,7 +29,7 @@ import kotlin.math.abs
 
 /**
  * A card that slides in from the side over whatever the user is doing, stays ~10 s,
- * and slides away. Swipe it sideways to dismiss, tap it to open the verse.
+ * and slides away. Tap it, or swipe it sideways, to hide it.
  * Needs "Display over other apps"; only used while the phone is unlocked and in use.
  */
 object Popup {
@@ -161,13 +160,7 @@ object Popup {
                     val dx = e.rawX - downX
                     when {
                         abs(dx) > width / 4 -> dismiss(dx > 0)
-                        !moved && e.actionMasked == MotionEvent.ACTION_UP -> {
-                            ctx.startActivity(Intent(ctx, MainActivity::class.java).apply {
-                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                                putExtra(Notifier.EXTRA_VERSE, id)
-                            })
-                            dismiss(true)
-                        }
+                        !moved && e.actionMasked == MotionEvent.ACTION_UP -> dismiss(true) // tap = hide
                         else -> {
                             v.animate().translationX(0f).alpha(1f).setDuration(200).setListener(null).start()
                             main.postAtTime({ dismiss(true) }, root, android.os.SystemClock.uptimeMillis() + SHOW_MS)
