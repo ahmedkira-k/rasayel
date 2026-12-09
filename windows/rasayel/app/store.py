@@ -22,6 +22,7 @@ DEFAULT_SETTINGS = {
     "random_count": 3,
     "random_min_gap": 45,
     "theme": "system",  # system | light | dark
+    "active": True,  # master on/off
 }
 
 

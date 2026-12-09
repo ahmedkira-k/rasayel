@@ -255,6 +255,18 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
                             quran, st, tick, Merge.active(cat, st.user), fresh,
                             onRemove = { id -> Merge.remove(cat, st.user, id); commit() },
                             onUndo = { id -> Merge.add(cat, st.user, id); commit() },
+                            onToggle = { on ->
+                                st.active = on
+                                commit()
+                                if (on) { // count the interval from now, not from before it was off
+                                    val d = store.load()
+                                    d.lastFire = LocalDateTime.now()
+                                    store.save(d)
+                                    st.lastFire = d.lastFire
+                                    Alarms.scheduleNext(ctx, d)
+                                    rev++
+                                }
+                            },
                             go = { screen = it },
                         )
                         Screen.Add -> AddScreen(quran, back = { screen = Screen.Home }) { su, a -> screen = Screen.Pick(su, a) }
@@ -331,7 +343,7 @@ private fun Muted(text: String, modifier: Modifier = Modifier, align: TextAlign?
 @Composable
 private fun HomeScreen(
     q: Quran, st: AppState, tick: Int, ids: List<String>, fresh: Set<String>,
-    onRemove: (String) -> Unit, onUndo: (String) -> Unit, go: (Screen) -> Unit,
+    onRemove: (String) -> Unit, onUndo: (String) -> Unit, onToggle: (Boolean) -> Unit, go: (Screen) -> Unit,
 ) {
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -361,14 +373,33 @@ private fun HomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text("رسايل", style = MaterialTheme.typography.headlineLarge)
-                        Muted("${ayatCount(ids.size)} شغالة")
+                        Muted("${ayatCount(ids.size)} في الليستة")
                     }
                     FilledTonalIconButton(onClick = { go(Screen.Settings) }) { Icon(Icons.Filled.Settings, "الإعدادات") }
                 }
             }
+            item {
+                // master on/off: the first thing on the main page
+                val on = st.active
+                val c = MaterialTheme.colorScheme
+                Row(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                        .background(if (on) c.primaryContainer else c.surfaceVariant)
+                        .clickable { onToggle(!on) }
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (on) "الرسايل شغّالة" else "الرسايل موقوفة", style = MaterialTheme.typography.titleMedium,
+                            color = if (on) c.onPrimaryContainer else c.onSurface)
+                        Muted(if (on) "الجاية ${fmtWhen(next)}" else "مفيش أي رسايل لحد ما تشغّلها تاني")
+                    }
+                    Switch(on, { onToggle(it) })
+                }
+            }
             hero?.let { h ->
                 item {
-                    HeroCard(q, h, next, onOpen = { go(Screen.View(h)) }, onShuffle = {
+                    HeroCard(q, h, if (st.active) next else null, onOpen = { go(Screen.View(h)) }, onShuffle = {
                         hero = ids.filter { it != h }.randomOrNull() ?: h
                     })
                 }
@@ -400,7 +431,7 @@ private fun HomeScreen(
 }
 
 @Composable
-private fun HeroCard(q: Quran, id: String, next: LocalDateTime, onOpen: () -> Unit, onShuffle: () -> Unit) {
+private fun HeroCard(q: Quran, id: String, next: LocalDateTime?, onOpen: () -> Unit, onShuffle: () -> Unit) {
     val x = LocalExtra.current
     val ref = VerseRef.parse(id)
     Box(
@@ -413,7 +444,7 @@ private fun HeroCard(q: Quran, id: String, next: LocalDateTime, onOpen: () -> Un
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(x.gold))
                 Spacer(Modifier.width(8.dp))
-                Text("الرسالة الجاية ${fmtWhen(next)}", color = Color.White.copy(alpha = .85f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(if (next != null) "الرسالة الجاية ${fmtWhen(next)}" else "الرسايل موقوفة", color = Color.White.copy(alpha = .85f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
             Spacer(Modifier.height(14.dp))
             Text(q.text(ref), style = QuranStyle.copy(fontSize = 25.sp, lineHeight = 50.sp), color = Color.White, maxLines = 6)
@@ -820,7 +851,7 @@ private fun SettingsScreen(
                 ) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(x.gold))
                     Spacer(Modifier.width(10.dp))
-                    Text("الرسالة الجاية: ${fmtWhen(next)}", fontSize = 14.sp)
+                    Text(if (st.active) "الرسالة الجاية: ${fmtWhen(next)}" else "الرسايل موقوفة من الصفحة الرئيسية", fontSize = 14.sp)
                 }
                 if (!exactOk) {
                     Spacer(Modifier.height(10.dp))

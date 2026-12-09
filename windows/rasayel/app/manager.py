@@ -55,6 +55,8 @@ class Api:
 
         from rasayel.core.schedule import next_fire
         st = self.store.load()
+        if not st["settings"].get("active", True):
+            return ""
         t = next_fire(datetime.now(), st["settings"], Store.last_fire(st))
         day = {date.today(): "النهارده", date.today() + timedelta(days=1): "بكرة"}.get(t.date(), f"{t.day}/{t.month}")
         h = t.hour % 12 or 12
@@ -113,6 +115,15 @@ class Api:
         st["settings"] = {**st["settings"], **s}
         self.store.save(st)
         return True
+
+    def set_active(self, on: bool) -> bool:
+        from datetime import datetime
+        st = self.store.load()
+        st["settings"]["active"] = bool(on)
+        if on:
+            st["last_fire"] = datetime.now().isoformat(timespec="minutes")
+        self.store.save(st)
+        return bool(on)
 
     def set_startup(self, on: bool) -> bool:
         from rasayel.app import system
@@ -204,15 +215,19 @@ function theme(t){document.documentElement.dataset.theme=t}
 async function home(){VS=await api().verses(); const nx=await api().next_fire();
   if(!hero||!VS.find(v=>v.id==hero))hero=VS[0]?.id;
   const h=VS.find(v=>v.id==hero);
-  $('#m').innerHTML=`<div class="head"><div><h1>رسايل</h1><div class="muted">${ayat(VS.length)} شغالة</div></div><span class="sp"></span>
+  $('#m').innerHTML=`<div class="head"><div><h1>رسايل</h1><div class="muted">${ayat(VS.length)} في الليستة</div></div><span class="sp"></span>
    <button class="ibtn" title="الإعدادات" onclick="settings()">⚙</button></div>
-  ${h?`<div class="hero" onclick="openV('${h.id}')"><div class="top"><span class="dot"></span>الرسالة الجاية ${esc(nx)}</div>
+  <div class="card" style="display:flex;align-items:center;gap:12px;background:${nx?'var(--pc)':'var(--sv)'};border:0;padding:16px 20px">
+   <div style="flex:1"><b style="font-size:16px">${nx?'الرسايل شغّالة':'الرسايل موقوفة'}</b><div class="muted">${nx?'الجاية '+esc(nx):'مفيش أي رسايل لحد ما تشغّلها تاني'}</div></div>
+   <label class="switch"><input type="checkbox" ${nx?'checked':''} onchange="activate(this.checked)"><span></span></label></div>
+  ${h?`<div class="hero" onclick="openV('${h.id}')"><div class="top"><span class="dot"></span>${nx?'الرسالة الجاية '+esc(nx):'الرسايل موقوفة'}</div>
    <div class="q">${esc(h.text)}</div><div class="bot"><b>${esc(h.label)}</b><button class="ghost" onclick="event.stopPropagation();shuffle()">↻ آية تانية</button></div></div>`:''}
   <h2>آياتي ${VS.some(v=>v.new)?'<span class="pill gold">فيه آيات جديدة</span>':''}</h2>
   ${VS.length?VS.map(v=>`<div class="card hit" onclick="openV('${v.id}')"><div class="row"><span class="pill">${esc(v.label)}</span>${v.id.includes('#')?'<span class="pill grey">جزء</span>':''}${v.new?'<span class="pill gold">جديد</span>':''}
    <button class="x" title="شيل" onclick="event.stopPropagation();rm('${v.id}')">✕</button></div><div class="q">${esc(v.text)}</div></div>`).join('')
    :'<div class="card muted">مفيش آيات شغالة. دوس «أضف آية»، أو رجّع الافتراضي من الإعدادات.</div>'}
   <button class="fab" onclick="add()">＋ أضف آية</button>`}
+async function activate(on){await api().set_active(on);INIT.settings.active=on;home()}
 function shuffle(){const o=VS.filter(v=>v.id!=hero);if(o.length)hero=o[Math.floor(Math.random()*o.length)].id;home()}
 let tt;function toast(msg,undo){document.querySelector('.toast')?.remove();const d=document.createElement('div');d.className='toast';
   d.innerHTML=`<span>${msg}</span>${undo?'<button>تراجع</button>':''}`;document.body.append(d);
@@ -265,7 +280,7 @@ async function settings(){const s=INIT.settings;const nx=await api().next_fire()
     <div class="muted">أقصى عدد ${maxRC()}: رسالة كل ربع ساعة من الوقت اللي اخترته.</div>`;
   $('#m').innerHTML=`<div class="head"><button class="ibtn" onclick="home()">→</button><h1 style="font-size:22px">الإعدادات</h1></div>
   <div class="sec"><h3>الرسايل توصل إمتى؟</h3>${seg('mode',[['interval','كل فترة'],['fixed','مواعيد'],['random','عشوائي']],s.mode)}<div style="margin-top:16px">${body}</div>
-   <div class="next"><span class="dot"></span>الرسالة الجاية: ${esc(nx)}</div></div>
+   <div class="next"><span class="dot"></span>${nx?'الرسالة الجاية: '+esc(nx):'الرسايل موقوفة من الصفحة الرئيسية'}</div></div>
   <div class="sec"><h3>المظهر</h3>${seg('theme',[['system','تلقائي'],['light','فاتح'],['dark','غامق']],s.theme)}</div>
   <div class="sec"><h3>أدوات</h3><div class="row"><label class="switch"><input type="checkbox" ${INIT.startup?'checked':''} onchange="startup(this.checked)"><span></span></label> تشغيل مع الويندوز</div>
    <p><button class="btn tonal" onclick="restore()">↻ رجّع الآيات الافتراضية</button> <span class="muted">الآيات اللي إنت ضفتها هتفضل زي ما هي.</span></p></div>

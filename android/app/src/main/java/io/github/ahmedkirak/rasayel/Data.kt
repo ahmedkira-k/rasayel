@@ -93,7 +93,8 @@ data class AppState(
     var display: String = "notification", // notification | popup
     var theme: String = "system",         // system | light | dark
     var popupFallback: Boolean = true,
-    var popupSeconds: Int = 10,           // how long the pop-up stays (2..20)    // pop-up can't show (locked/off): send a notification instead?
+    var popupSeconds: Int = 10,
+    var active: Boolean = true,           // master on/off for all messages           // how long the pop-up stays (2..20)    // pop-up can't show (locked/off): send a notification instead?
     val log: MutableList<String> = mutableListOf(),
 )
 
@@ -139,6 +140,7 @@ class Store(private val ctx: Context) {
             theme = s.optString("theme", "system"),
             popupFallback = s.optBoolean("popup_fallback", true),
             popupSeconds = s.optInt("popup_seconds", 10).coerceIn(2, 20),
+            active = s.optBoolean("active", true),
             log = o.optJSONArray("log").strings().toMutableList(),
         )
     }
@@ -165,7 +167,8 @@ class Store(private val ctx: Context) {
                 .put("display", st.display)
                 .put("theme", st.theme)
                 .put("popup_fallback", st.popupFallback)
-                .put("popup_seconds", st.popupSeconds))
+                .put("popup_seconds", st.popupSeconds)
+                .put("active", st.active))
             .put("bag", JSONArray(st.bag))
             .put("last_fire", st.lastFire?.toString() ?: "")
             .put("last_verse", st.lastVerse ?: "")

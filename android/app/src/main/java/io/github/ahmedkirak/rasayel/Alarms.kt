@@ -26,10 +26,14 @@ object Alarms {
     )
 
     /** Book exactly one alarm: the next notification time. Inexact (10-minute window), no special permission. */
-    fun scheduleNext(ctx: Context, st: AppState = Store(ctx).load()): LocalDateTime {
+    fun scheduleNext(ctx: Context, st: AppState = Store(ctx).load()): LocalDateTime? {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        if (!st.active) { // switched off: no alarm at all
+            am.cancel(pending(ctx))
+            return null
+        }
         val next = Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire)
         val ms = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val am = ctx.getSystemService(AlarmManager::class.java)
         if (canExact(ctx)) {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending(ctx))
         } else {
@@ -135,11 +139,13 @@ class AlarmReceiver : BroadcastReceiver() {
             try {
                 val store = Store(ctx)
                 val st = store.load()
+                if (!st.active) return@Thread // a stale alarm after switching off
                 val id = store.pickNext(st)
                 Alarms.log(st, if (id == null) "مفيش آيات شغالة" else "${Alarms.deliver(ctx, st, id)} · $id")
                 st.lastFire = LocalDateTime.now()
-                val next = Alarms.scheduleNext(ctx, st)
-                Alarms.log(st, "الجاية %02d:%02d %s".format(next.hour, next.minute, if (Alarms.canExact(ctx)) "(بالظبط)" else "(ممكن تتأخر لحد 10 د)"))
+                Alarms.scheduleNext(ctx, st)?.let { next ->
+                    Alarms.log(st, "الجاية %02d:%02d %s".format(next.hour, next.minute, if (Alarms.canExact(ctx)) "(بالظبط)" else "(ممكن تتأخر لحد 10 د)"))
+                }
                 store.save(st)
             } finally {
                 res.finish()

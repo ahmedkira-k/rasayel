@@ -35,6 +35,7 @@ class TrayApp:
 
     def _menu(self):
         return pystray.Menu(
+            pystray.MenuItem("الرسايل شغّالة", self._toggle_active, checked=lambda _i: self._active()),
             pystray.MenuItem("آية دلوقتي", lambda: self.fire(), default=True),
             pystray.MenuItem("إدارة الآيات والإعدادات…", lambda: system.open_manager()),
             pystray.MenuItem("تشغيل مع الويندوز", self._toggle_startup,
@@ -42,6 +43,18 @@ class TrayApp:
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("خروج", self._quit),
         )
+
+    def _active(self) -> bool:
+        return bool(self.store.load()["settings"].get("active", True))
+
+    def _toggle_active(self, _icon, _item):
+        with self.lock:
+            st = self.store.load()
+            on = not st["settings"].get("active", True)
+            st["settings"]["active"] = on
+            if on:  # count the interval from now
+                st["last_fire"] = datetime.now().isoformat(timespec="minutes")
+            self.store.save(st)
 
     def _toggle_startup(self, _icon, _item):
         system.set_startup(not system.startup_enabled())
@@ -82,6 +95,8 @@ class TrayApp:
         while not self.stop.wait(10):
             if self.store.mtime() != seen_mtime:  # settings changed in the manager window
                 due = self._plan()
+            if not self.store.load()["settings"].get("active", True):
+                continue  # switched off
             if datetime.now() >= due:
                 self.fire()
                 due = self._plan()
