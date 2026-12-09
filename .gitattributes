@@ -1,0 +1,4 @@
+# Keep the Quran text byte-for-byte identical on every OS (its checksum is verified).
+data/quran-simple.txt -text
+data/*.json text eol=lf
+*.sh text eol=lf
