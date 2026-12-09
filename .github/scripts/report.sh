@@ -4,6 +4,7 @@
 #   report.sh <job-name> <success|failure> <logfile>
 set -u
 name=$1; status=$2; log=${3:-/dev/null}
+[ -f "$log" ] && log="$(cd "$(dirname "$log")" && pwd)/$(basename "$log")"
 url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
 for attempt in 1 2 3 4 5; do
   dir=$(mktemp -d); cd "$dir" || exit 0
