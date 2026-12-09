@@ -373,7 +373,7 @@ private fun HomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text("رسايل", style = MaterialTheme.typography.headlineLarge)
-                        Muted("${ayatCount(ids.size)} في الليستة")
+                        Text("لعلّها رسالة ليك", color = LocalExtra.current.gold, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     }
                     FilledTonalIconButton(onClick = { go(Screen.Settings) }) { Icon(Icons.Filled.Settings, "الإعدادات") }
                 }
@@ -409,7 +409,9 @@ private fun HomeScreen(
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)) {
-                    Text("آياتي", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    Text("آياتي", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.width(8.dp))
+                    Muted(ayatCount(ids.size), Modifier.weight(1f))
                     if (fresh.any { it in ids }) Pill("فيه آيات جديدة", LocalExtra.current.goldSoft, LocalExtra.current.gold)
                 }
             }

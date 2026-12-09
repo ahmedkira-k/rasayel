@@ -215,14 +215,14 @@ function theme(t){document.documentElement.dataset.theme=t}
 async function home(){VS=await api().verses(); const nx=await api().next_fire();
   if(!hero||!VS.find(v=>v.id==hero))hero=VS[0]?.id;
   const h=VS.find(v=>v.id==hero);
-  $('#m').innerHTML=`<div class="head"><div><h1>رسايل</h1><div class="muted">${ayat(VS.length)} في الليستة</div></div><span class="sp"></span>
+  $('#m').innerHTML=`<div class="head"><div><h1>رسايل</h1><div style="color:var(--gold);font-size:15px;font-weight:500">لعلّها رسالة ليك</div></div><span class="sp"></span>
    <button class="ibtn" title="الإعدادات" onclick="settings()">⚙</button></div>
   <div class="card" style="display:flex;align-items:center;gap:12px;background:${nx?'var(--pc)':'var(--sv)'};border:0;padding:16px 20px">
    <div style="flex:1"><b style="font-size:16px">${nx?'الرسايل شغّالة':'الرسايل موقوفة'}</b><div class="muted">${nx?'الجاية '+esc(nx):'مفيش أي رسايل لحد ما تشغّلها تاني'}</div></div>
    <label class="switch"><input type="checkbox" ${nx?'checked':''} onchange="activate(this.checked)"><span></span></label></div>
   ${h?`<div class="hero" onclick="openV('${h.id}')"><div class="top"><span class="dot"></span>${nx?'الرسالة الجاية '+esc(nx):'الرسايل موقوفة'}</div>
    <div class="q">${esc(h.text)}</div><div class="bot"><b>${esc(h.label)}</b><button class="ghost" onclick="event.stopPropagation();shuffle()">↻ آية تانية</button></div></div>`:''}
-  <h2>آياتي ${VS.some(v=>v.new)?'<span class="pill gold">فيه آيات جديدة</span>':''}</h2>
+  <h2>آياتي <span class="muted" style="font-weight:400">${ayat(VS.length)}</span> ${VS.some(v=>v.new)?'<span class="pill gold">فيه آيات جديدة</span>':''}</h2>
   ${VS.length?VS.map(v=>`<div class="card hit" onclick="openV('${v.id}')"><div class="row"><span class="pill">${esc(v.label)}</span>${v.id.includes('#')?'<span class="pill grey">جزء</span>':''}${v.new?'<span class="pill gold">جديد</span>':''}
    <button class="x" title="شيل" onclick="event.stopPropagation();rm('${v.id}')">✕</button></div><div class="q">${esc(v.text)}</div></div>`).join('')
    :'<div class="card muted">مفيش آيات شغالة. دوس «أضف آية»، أو رجّع الافتراضي من الإعدادات.</div>'}
