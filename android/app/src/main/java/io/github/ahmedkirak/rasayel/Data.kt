@@ -92,6 +92,7 @@ data class AppState(
     var lastVerse: String? = null,
     var display: String = "notification", // notification | popup
     var theme: String = "system",         // system | light | dark
+    val log: MutableList<String> = mutableListOf(),
 )
 
 class Store(private val ctx: Context) {
@@ -134,6 +135,7 @@ class Store(private val ctx: Context) {
             lastVerse = o.optString("last_verse", "").takeIf { it.isNotEmpty() },
             display = s.optString("display", "notification"),
             theme = s.optString("theme", "system"),
+            log = o.optJSONArray("log").strings().toMutableList(),
         )
     }
 
@@ -161,9 +163,26 @@ class Store(private val ctx: Context) {
             .put("bag", JSONArray(st.bag))
             .put("last_fire", st.lastFire?.toString() ?: "")
             .put("last_verse", st.lastVerse ?: "")
+            .put("log", JSONArray(st.log))
         val tmp = File(ctx.filesDir, "state.json.tmp")
         tmp.writeText(o.toString(1))
         tmp.renameTo(file)
+    }
+
+    /**
+     * Save from the screen: the UI owns the user's choices and settings, but the alarm
+     * owns last-fire / bag / log, which may have changed on disk while the app was open.
+     */
+    @Synchronized
+    fun saveFromUi(st: AppState) {
+        if (file.exists()) {
+            val disk = load()
+            st.lastFire = disk.lastFire
+            st.lastVerse = disk.lastVerse
+            st.bag.clear(); st.bag.addAll(disk.bag)
+            st.log.clear(); st.log.addAll(disk.log)
+        }
+        save(st)
     }
 
     /** Next verse from a shuffle bag: every active verse once before any repeats. */

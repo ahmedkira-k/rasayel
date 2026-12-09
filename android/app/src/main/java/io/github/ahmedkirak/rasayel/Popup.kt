@@ -45,19 +45,26 @@ object Popup {
         return allowed(ctx) && pm.isInteractive && !km.isKeyguardLocked
     }
 
-    fun show(ctx: Context, id: String, theme: String) {
+    /** Returns true if the card is on screen. Safe to call from any thread (waits up to 3 s for the UI thread). */
+    fun show(ctx: Context, id: String, theme: String): Boolean {
         val app = ctx.applicationContext
         val q = Quran.get(app)
         val ref = VerseRef.parse(id)
         val label = q.label(ref)
         val text = q.text(ref)
-        main.post { attach(app, id, label, text, theme) }
+        if (Looper.myLooper() == Looper.getMainLooper()) return attach(app, id, label, text, theme)
+        val done = java.util.concurrent.CountDownLatch(1)
+        var ok = false
+        main.post { ok = attach(app, id, label, text, theme); done.countDown() }
+        done.await(3, java.util.concurrent.TimeUnit.SECONDS)
+        return ok
     }
 
     private fun dp(ctx: Context, v: Float) =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.resources.displayMetrics)
 
-    private fun attach(ctx: Context, id: String, label: String, text: String, theme: String) {
+    @Suppress("UNUSED_PARAMETER")
+    private fun attach(ctx: Context, id: String, label: String, text: String, theme: String): Boolean {
         val wm = ctx.getSystemService(WindowManager::class.java)
         current?.let { runCatching { wm.removeView(it) } }
 
@@ -173,10 +180,11 @@ object Popup {
 
         root.translationX = width // RTL: comes in from the right edge
         root.alpha = 0f
-        runCatching { wm.addView(root, lp) }.onFailure { return }
+        if (runCatching { wm.addView(root, lp) }.isFailure) return false
         current = root
         root.animate().translationX(0f).alpha(1f).setDuration(420)
             .setInterpolator(DecelerateInterpolator(2.2f)).setListener(null).start()
         main.postAtTime({ dismiss(true) }, root, android.os.SystemClock.uptimeMillis() + SHOW_MS)
+        return true
     }
 }

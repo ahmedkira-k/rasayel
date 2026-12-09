@@ -203,9 +203,21 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
     val fresh = remember { Merge.new(cat, st.user).toSet() }
 
     fun commit() {
-        store.save(st)
+        store.saveFromUi(st)
         Alarms.scheduleNext(ctx, st)
         rev++
+    }
+    // the alarm may have fired while we were away: pick up its last-fire / log
+    LaunchedEffect(resumeTick) {
+        while (true) { // also refresh every few seconds while the app is open
+            val disk = store.load()
+            if (disk.lastFire != st.lastFire || disk.log != st.log) {
+                st.lastFire = disk.lastFire
+                st.log.clear(); st.log.addAll(disk.log)
+                rev++
+            }
+            kotlinx.coroutines.delay(4000)
+        }
     }
 
     val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { rev++ }
@@ -251,7 +263,13 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
                             st, tick, back = { screen = Screen.Home },
                             onChange = { block -> block(st); commit() },
                             onRestore = { Merge.restoreDefaults(st.user); commit() },
-                            onTest = { store.pickNext(st)?.let { Alarms.deliver(ctx, st, it) }; store.save(st) },
+                            onTest = {
+                                store.saveFromUi(st)
+                                val d = store.load()
+                                store.pickNext(d)?.let { Alarms.log(d, "تجربة: ${Alarms.deliver(ctx, d, it)} · $it") }
+                                store.save(d)
+                                st.log.clear(); st.log.addAll(d.log); rev++
+                            },
                         )
                         is Screen.View -> ViewScreen(quran, s.id, back = { screen = Screen.Home })
                     }
@@ -315,6 +333,8 @@ private fun HomeScreen(
 ) {
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
+    val exactOk = remember(tick) { Alarms.canExact(ctx) }
     val next = remember(tick) { Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire) }
     var hero by remember(ids) { mutableStateOf(st.lastVerse?.takeIf { it in ids } ?: ids.firstOrNull()) }
 
@@ -350,6 +370,9 @@ private fun HomeScreen(
                         hero = ids.filter { it != h }.randomOrNull() ?: h
                     })
                 }
+            }
+            if (st.settings.mode == "interval" && st.settings.intervalMinutes < 15 && !exactOk) item {
+                ExactWarning()
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)) {
@@ -842,6 +865,13 @@ private fun SettingsScreen(
                 Muted("الآيات اللي إنت ضفتها هتفضل زي ما هي.")
             }
 
+            if (st.log.isNotEmpty()) SectionCard("آخر اللي حصل") {
+                st.log.take(12).forEach { line ->
+                    Text(line, fontSize = 12.sp, lineHeight = 18.sp, color = x.muted,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                }
+            }
+
             Muted("لو الرسايل بتتأخر، شيل «رسايل» من توفير البطارية في إعدادات الموبايل.", Modifier.padding(horizontal = 6.dp))
             Muted("نص القرآن من مشروع تنزيل (tanzil.net) كما هو بدون تعديل · خط أميري قرآن.", Modifier.padding(horizontal = 6.dp))
         }
@@ -883,6 +913,16 @@ private fun OptionCard(title: String, desc: String, icon: ImageVector, selected:
         Spacer(Modifier.height(10.dp))
         Text(title, style = MaterialTheme.typography.titleSmall, color = if (selected) c.onPrimaryContainer else c.onSurface)
         Text(desc, fontSize = 12.sp, lineHeight = 17.sp, color = if (selected) c.onPrimaryContainer.copy(alpha = .8f) else LocalExtra.current.muted)
+    }
+}
+
+@Composable
+private fun ExactWarning() {
+    val ctx = LocalContext.current
+    PermissionRow("الرسايل مش هتيجي كل دقيقة بالظبط", "أندرويد بيأخرها لحد 10 دقايق إلا لو سمحت بـ «المنبّهات والتذكيرات».") {
+        if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")),
+        )
     }
 }
 

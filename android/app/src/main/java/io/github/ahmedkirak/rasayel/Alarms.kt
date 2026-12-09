@@ -43,9 +43,22 @@ object Alarms {
         Build.VERSION.SDK_INT < 31 || ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
     /** Show one verse the way the user chose: a pop-up if the phone is in use and allowed, else a notification. */
-    fun deliver(ctx: Context, st: AppState, id: String) {
-        if (st.display == "popup" && Popup.canShow(ctx)) Popup.show(ctx, id, st.theme)
-        else Notifier.showVerse(ctx, id)
+    fun deliver(ctx: Context, st: AppState, id: String): String {
+        if (st.display == "popup") {
+            if (!Popup.allowed(ctx)) { Notifier.showVerse(ctx, id); return "نوتفكيشن (مفيش إذن Pop-up)" }
+            if (!Popup.canShow(ctx)) { Notifier.showVerse(ctx, id); return "نوتفكيشن (الشاشة مقفولة)" }
+            if (Popup.show(ctx, id, st.theme)) return "Pop-up"
+            Notifier.showVerse(ctx, id); return "نوتفكيشن (الـ Pop-up فشل)"
+        }
+        Notifier.showVerse(ctx, id)
+        return if (Notifier.enabled(ctx)) "نوتفكيشن" else "اتمنعت: النوتفكيشن مقفولة للأبلكيشن"
+    }
+
+    /** Short history shown in Settings, so a missed message can be explained. */
+    fun log(st: AppState, line: String) {
+        val t = LocalDateTime.now()
+        st.log.add(0, "%02d:%02d:%02d  %s".format(t.hour, t.minute, t.second, line))
+        while (st.log.size > 20) st.log.removeAt(st.log.size - 1)
     }
 }
 
@@ -63,6 +76,8 @@ object Notifier {
 
     private fun allowed(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
         ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    fun enabled(ctx: Context) = allowed(ctx) && ctx.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
     private fun openApp(ctx: Context, req: Int, fill: Intent.() -> Unit) = PendingIntent.getActivity(
         ctx, req, Intent(ctx, MainActivity::class.java).apply {
@@ -112,10 +127,12 @@ class AlarmReceiver : BroadcastReceiver() {
             try {
                 val store = Store(ctx)
                 val st = store.load()
-                store.pickNext(st)?.let { Alarms.deliver(ctx, st, it) }
+                val id = store.pickNext(st)
+                Alarms.log(st, if (id == null) "مفيش آيات شغالة" else "${Alarms.deliver(ctx, st, id)} · $id")
                 st.lastFire = LocalDateTime.now()
+                val next = Alarms.scheduleNext(ctx, st)
+                Alarms.log(st, "الجاية %02d:%02d %s".format(next.hour, next.minute, if (Alarms.canExact(ctx)) "(بالظبط)" else "(ممكن تتأخر لحد 10 د)"))
                 store.save(st)
-                Alarms.scheduleNext(ctx, st)
             } finally {
                 res.finish()
             }
