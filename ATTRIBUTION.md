@@ -1,0 +1,11 @@
+# Quran text
+
+The Quran text in `data/quran-simple.txt` is from the **Tanzil Project** — https://tanzil.net
+
+It is used verbatim, as Tanzil's license requires: the text is not changed in any way,
+the license block at the end of the file is kept, and the source is credited here and in
+the app. `tools/fetch_quran.py` downloads it and CI checks its checksum on every build,
+so no one can edit it by hand.
+
+Tanzil Quran Text — Copyright (C) Tanzil Project. License: Creative Commons
+Attribution 3.0. See the header/footer of the text file for the full terms.

@@ -1,0 +1,880 @@
+{
+ "rng_seed": 20261209,
+ "rng_first": [
+  83714902,
+  2129751194,
+  2000994815,
+  1560896963,
+  3353295500,
+  1928229070,
+  579255836,
+  2063976904
+ ],
+ "cases": [
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": null,
+   "expected": "2026-12-09T12:18"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2026-12-09T11:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2026-12-09T10:19"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2026-12-10T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": null,
+   "expected": "2026-12-10T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2026-12-09T22:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2026-12-09T22:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2026-12-10T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": null,
+   "expected": "2027-01-01T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2027-01-01T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2027-01-01T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2027-01-01T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": null,
+   "expected": "2027-02-28T08:59"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": null,
+   "expected": "2026-12-10T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2026-12-10T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2026-12-10T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 120,
+    "quiet_enabled": true,
+    "quiet_start": "23:00",
+    "quiet_end": "07:00"
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2026-12-10T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": null,
+   "expected": "2026-12-09T11:03"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2026-12-09T10:19"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2026-12-09T10:19"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2026-12-09T22:45"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": null,
+   "expected": "2026-12-09T23:15"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2026-12-09T22:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2026-12-09T22:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2026-12-09T22:45"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": null,
+   "expected": "2027-01-01T00:44"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2027-01-01T00:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2027-01-01T00:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2027-01-01T00:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": null,
+   "expected": "2027-02-28T07:44"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": null,
+   "expected": "2026-12-10T01:15"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2026-12-10T00:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2026-12-10T00:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 45,
+    "quiet_enabled": false
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2026-12-10T00:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": null,
+   "expected": "2026-12-09T15:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2026-12-09T12:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2026-12-09T10:19"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2026-12-10T01:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": null,
+   "expected": "2026-12-10T01:30"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2026-12-09T22:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2026-12-09T22:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2026-12-10T01:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": null,
+   "expected": "2027-01-01T02:59"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2027-01-01T00:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2027-01-01T00:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2027-01-01T00:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": null,
+   "expected": "2027-02-28T09:59"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2027-02-28T07:00"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": null,
+   "expected": "2026-12-10T03:30"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": "2026-12-09T09:00",
+   "expected": "2026-12-10T00:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": "2026-12-08T20:00",
+   "expected": "2026-12-10T00:31"
+  },
+  {
+   "settings": {
+    "mode": "interval",
+    "interval_minutes": 180,
+    "quiet_enabled": true,
+    "quiet_start": "13:00",
+    "quiet_end": "15:00"
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": "2026-12-09T22:00",
+   "expected": "2026-12-10T01:00"
+  },
+  {
+   "settings": {
+    "mode": "fixed",
+    "fixed_times": [
+     "21:00",
+     "09:00",
+     "15:30"
+    ]
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": null,
+   "expected": "2026-12-09T15:30"
+  },
+  {
+   "settings": {
+    "mode": "fixed",
+    "fixed_times": [
+     "21:00",
+     "09:00",
+     "15:30"
+    ]
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": null,
+   "expected": "2026-12-10T09:00"
+  },
+  {
+   "settings": {
+    "mode": "fixed",
+    "fixed_times": [
+     "21:00",
+     "09:00",
+     "15:30"
+    ]
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": null,
+   "expected": "2027-01-01T09:00"
+  },
+  {
+   "settings": {
+    "mode": "fixed",
+    "fixed_times": [
+     "21:00",
+     "09:00",
+     "15:30"
+    ]
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": null,
+   "expected": "2027-02-28T09:00"
+  },
+  {
+   "settings": {
+    "mode": "fixed",
+    "fixed_times": [
+     "21:00",
+     "09:00",
+     "15:30"
+    ]
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": null,
+   "expected": "2026-12-10T09:00"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "08:00",
+    "random_end": "22:00",
+    "random_count": 4,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": null,
+   "expected": "2026-12-09T14:14"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "08:00",
+    "random_end": "22:00",
+    "random_count": 4,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": null,
+   "expected": "2026-12-10T09:40"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "08:00",
+    "random_end": "22:00",
+    "random_count": 4,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": null,
+   "expected": "2027-01-01T09:08"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "08:00",
+    "random_end": "22:00",
+    "random_count": 4,
+    "random_min_gap": 45
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": null,
+   "expected": "2027-02-28T10:11"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "08:00",
+    "random_end": "22:00",
+    "random_count": 4,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": null,
+   "expected": "2026-12-10T09:40"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "20:00",
+    "random_end": "02:00",
+    "random_count": 3,
+    "random_min_gap": 30
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": null,
+   "expected": "2026-12-09T20:52"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "20:00",
+    "random_end": "02:00",
+    "random_count": 3,
+    "random_min_gap": 30
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": null,
+   "expected": "2026-12-10T01:05"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "20:00",
+    "random_end": "02:00",
+    "random_count": 3,
+    "random_min_gap": 30
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": null,
+   "expected": "2027-01-01T00:02"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "20:00",
+    "random_end": "02:00",
+    "random_count": 3,
+    "random_min_gap": 30
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": null,
+   "expected": "2027-02-28T20:41"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "20:00",
+    "random_end": "02:00",
+    "random_count": 3,
+    "random_min_gap": 30
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": null,
+   "expected": "2026-12-10T01:05"
+  }
+ ]
+}

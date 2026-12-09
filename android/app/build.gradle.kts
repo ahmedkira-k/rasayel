@@ -1,0 +1,93 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Version comes from the git tag in CI (v1.2.3 -> 1.2.3); local/dev builds are 0.0.1.
+val appVersion: String = (System.getenv("APP_VERSION") ?: "0.0.1").removePrefix("v")
+val (vMajor, vMinor, vPatch) = appVersion.split(".").map { it.toIntOrNull() ?: 0 }.let {
+    Triple(it.getOrElse(0) { 0 }, it.getOrElse(1) { 0 }, it.getOrElse(2) { 0 })
+}
+val dataDir = rootDir.parentFile.resolve("data")
+
+android {
+    namespace = "io.github.ahmedkirak.rasayel"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "io.github.ahmedkirak.rasayel"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = vMajor * 10000 + vMinor * 100 + vPatch
+        versionName = appVersion
+    }
+
+    signingConfigs {
+        // Debug key is committed on purpose so every CI debug build can update the
+        // previous one. Debug builds use a different applicationId (.debug), so this
+        // key can never sign an update of the real app.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+        create("release") {
+            val ks = System.getenv("KEYSTORE_FILE")
+            if (ks != null) {
+                storeFile = file(ks)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (System.getenv("KEYSTORE_FILE") != null) signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/quranAssets"))
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+    buildFeatures { compose = true }
+
+    testOptions {
+        unitTests.all { it.systemProperty("dataDir", dataDir.absolutePath) }
+    }
+    packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+}
+
+// Ship only what the app reads from data/ (the single source shared with Windows).
+val copyQuranAssets by tasks.registering(Copy::class) {
+    from(dataDir) { include("verses.json", "surahs.json", "quran-simple.txt") }
+    into(layout.buildDirectory.dir("generated/quranAssets"))
+}
+tasks.named("preBuild") { dependsOn(copyQuranAssets) }
+
+dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
+    implementation(composeBom)
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material:material-icons-core")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+}

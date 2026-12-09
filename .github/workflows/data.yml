@@ -1,0 +1,35 @@
+name: data
+on:
+  push:
+    branches: [main]
+    paths: ["data/**", "tools/**", "windows/rasayel/core/**", "windows/tests/**", ".github/workflows/data.yml"]
+  pull_request:
+    paths: ["data/**", "tools/**", "windows/rasayel/core/**", "windows/tests/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Quran text (download once from Tanzil, then committed)
+        run: python tools/fetch_quran.py
+      - name: Validate data + core tests
+        run: |
+          set -o pipefail
+          { python tools/validate_data.py && pip install -q pytest && (cd windows && python -m pytest -q); } 2>&1 | tee data.log
+      - name: Commit the Quran text if it was just downloaded
+        if: github.event_name != 'pull_request'
+        run: |
+          git add data/quran-simple.txt data/quran.sha256
+          if ! git diff --cached --quiet; then
+            git -c user.name=rasayel-ci -c user.email=ci@users.noreply.github.com commit -m "data: add Quran text from Tanzil (verbatim)"
+            git push
+          fi
+      - name: Report
+        if: always() && github.event_name != 'pull_request'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: .github/scripts/report.sh data ${{ job.status }} data.log

@@ -1,0 +1,42 @@
+name: android
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["windows/**", "**.md"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: android-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python tools/fetch_quran.py && python tools/validate_data.py
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Test + build debug APK
+        working-directory: android
+        env: { APP_VERSION: "0.0.${{ github.run_number }}" }
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug 2>&1 | tee ../android.log
+          cp app/build/outputs/apk/debug/app-debug.apk ../rasayel-preview.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: rasayel-android-debug, path: rasayel-preview.apk }
+      - name: Publish to the "preview" release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view preview >/dev/null 2>&1 || gh release create preview --prerelease --title "Preview (آخر نسخة تجريبية)" \
+            --notes "نسخة تجريبية بتتحدث تلقائي مع كل تعديل. للتجربة بس."
+          gh release upload preview rasayel-preview.apk --clobber
+      - name: Report
+        if: always() && github.event_name != 'pull_request'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: .github/scripts/report.sh android ${{ job.status }} android.log

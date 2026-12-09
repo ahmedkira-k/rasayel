@@ -1,0 +1,86 @@
+import json
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+from rasayel.core import merge
+from rasayel.core.ids import parse
+from rasayel.core.quran import normalize
+from rasayel.core.schedule import Mulberry32, next_fire
+
+DATA = Path(__file__).resolve().parents[2] / "data"
+F = "%Y-%m-%dT%H:%M"
+
+
+def test_ids_roundtrip():
+    for vid in ["94:6", "65:2-3", "2:286#1-9"]:
+        assert parse(vid).to_id() == vid
+    for bad in ["94", "2:5-5", "2:5-3", "2:1#3-2", "x:1"]:
+        with pytest.raises(ValueError):
+            parse(bad)
+
+
+def test_rng_vectors():
+    v = json.loads((DATA / "schedule_tests.json").read_text())
+    r = Mulberry32(v["rng_seed"])
+    assert [r.next_u32() for _ in v["rng_first"]] == v["rng_first"]
+
+
+def test_schedule_vectors():
+    v = json.loads((DATA / "schedule_tests.json").read_text())
+    for c in v["cases"]:
+        last = datetime.strptime(c["last_fire"], F) if c["last_fire"] else None
+        got = next_fire(datetime.strptime(c["now"], F), c["settings"], last)
+        assert got.strftime(F) == c["expected"], c
+
+
+def test_schedule_hand_checked():
+    s = {"mode": "interval", "interval_minutes": 120, "quiet_enabled": True,
+         "quiet_start": "23:00", "quiet_end": "07:00"}
+    now = datetime(2026, 12, 9, 22, 30)
+    # 21:00 + 2h = 23:00 -> inside quiet hours -> moved to 07:00 next day
+    assert next_fire(now, s, datetime(2026, 12, 9, 21, 0)) == datetime(2026, 12, 10, 7, 0)
+    # fixed: next slot after 10:18 is 15:30
+    f = {"mode": "fixed", "fixed_times": ["21:00", "09:00", "15:30"]}
+    assert next_fire(datetime(2026, 12, 9, 10, 18), f, None) == datetime(2026, 12, 9, 15, 30)
+    assert next_fire(datetime(2026, 12, 9, 21, 0), f, None) == datetime(2026, 12, 10, 9, 0)
+
+
+def test_random_times_keep_gap_and_window():
+    from rasayel.core.schedule import random_times
+    from datetime import date
+    for day in range(1, 29):
+        ts = random_times(date(2027, 2, day), "08:00", "22:00", 4, 45)
+        assert all(8 * 60 <= t < 22 * 60 for t in ts)
+        assert all(b - a >= 45 for a, b in zip(ts, ts[1:]))
+
+
+def test_merge_vectors():
+    v = json.loads((DATA / "merge_tests.json").read_text())
+    cat = v["catalog"]
+    for c in v["cases"]:
+        s = merge.UserState.from_dict(c["state"])
+        for op in c["ops"]:
+            {"add": lambda: merge.add(cat, s, op[1]),
+             "remove": lambda: merge.remove(cat, s, op[1]),
+             "restore": lambda: merge.restore_defaults(s),
+             "seen": lambda: merge.mark_seen(cat, s)}[op[0]]()
+        assert s.to_dict() == c["expected_state"]
+        assert merge.active_ids(cat, s) == c["expected_active"]
+        assert merge.new_ids(cat, s) == c["expected_new"]
+
+
+def test_merge_keeps_user_choice_across_update():
+    v1 = {"catalog_version": 1, "verses": [{"id": "94:5-6", "added_in": 1}, {"id": "13:28", "added_in": 1}]}
+    s = merge.UserState()
+    merge.mark_seen(v1, s)
+    merge.remove(v1, s, "13:28")
+    merge.add(v1, s, "3:139")
+    v2 = {"catalog_version": 2, "verses": v1["verses"] + [{"id": "39:53", "added_in": 2}]}
+    assert merge.active_ids(v2, s) == ["94:5-6", "39:53", "3:139"]
+    assert merge.new_ids(v2, s) == ["39:53"]
+
+
+def test_normalize():
+    assert normalize("فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا") == "فان مع العسر يسرا"

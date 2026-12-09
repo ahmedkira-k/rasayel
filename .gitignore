@@ -1,0 +1,18 @@
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.iml
+.idea/
+# Python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+windows/build/
+windows/dist/
+windows/*.spec
+windows/rasayel.ico
+# never commit release keys
+*.jks
+release.keystore

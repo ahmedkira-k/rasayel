@@ -1,0 +1,196 @@
+package io.github.ahmedkirak.rasayel.core
+
+// Pure logic, no Android imports: ported line for line from windows/rasayel/core
+// and checked against the same vectors in data/*_tests.json.
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+// ---------------------------------------------------------------- verse ids
+
+/** "94:6", "65:2-3" (run of ayat), "2:286#1-9" (words 1..9 of one ayah). */
+data class VerseRef(
+    val surah: Int,
+    val start: Int,
+    val end: Int,
+    val wordFrom: Int? = null,
+    val wordTo: Int? = null,
+) {
+    val isPartial get() = wordFrom != null
+
+    fun toId(): String = when {
+        isPartial -> "$surah:$start#$wordFrom-$wordTo"
+        end != start -> "$surah:$start-$end"
+        else -> "$surah:$start"
+    }
+
+    companion object {
+        private val RX = Regex("""^(\d{1,3}):(\d{1,3})(?:-(\d{1,3})|#(\d{1,3})-(\d{1,3}))?$""")
+
+        fun parse(id: String): VerseRef {
+            val m = RX.matchEntire(id.trim()) ?: throw IllegalArgumentException("bad verse id: $id")
+            val g = m.groupValues
+            val s = g[1].toInt()
+            val a = g[2].toInt()
+            if (g[3].isNotEmpty()) {
+                val e = g[3].toInt()
+                require(e > a) { "bad range in $id" }
+                return VerseRef(s, a, e)
+            }
+            if (g[4].isNotEmpty()) {
+                val wf = g[4].toInt()
+                val wt = g[5].toInt()
+                require(wf >= 1 && wt >= wf) { "bad word range in $id" }
+                return VerseRef(s, a, a, wf, wt)
+            }
+            return VerseRef(s, a, a)
+        }
+    }
+}
+
+// ---------------------------------------------------------------- catalog merge
+
+data class CatalogEntry(val id: String, val addedIn: Int)
+data class Catalog(val version: Int, val verses: List<CatalogEntry>) {
+    val defaultIds get() = verses.map { it.id }
+}
+
+data class UserState(
+    var seenCatalogVersion: Int = 0,
+    val disabledDefaults: MutableList<String> = mutableListOf(),
+    val custom: MutableList<String> = mutableListOf(),
+)
+
+object Merge {
+    /** Defaults in catalog order (minus disabled), then the user's own, no duplicates. */
+    fun active(cat: Catalog, st: UserState): List<String> {
+        val disabled = st.disabledDefaults.toSet()
+        val seen = HashSet<String>()
+        return (cat.defaultIds + st.custom).filter { it !in disabled && seen.add(it) }
+    }
+
+    /** Defaults added after the version the user last saw, and not disabled. */
+    fun new(cat: Catalog, st: UserState): List<String> =
+        cat.verses.filter { it.addedIn > st.seenCatalogVersion && it.id !in st.disabledDefaults }.map { it.id }
+
+    fun remove(cat: Catalog, st: UserState, id: String) {
+        st.custom.remove(id)
+        if (id in cat.defaultIds && id !in st.disabledDefaults) st.disabledDefaults.add(id)
+    }
+
+    fun add(cat: Catalog, st: UserState, id: String) {
+        if (st.disabledDefaults.remove(id)) return
+        if (id in cat.defaultIds || id in st.custom) return
+        st.custom.add(id)
+    }
+
+    fun restoreDefaults(st: UserState) = st.disabledDefaults.clear()
+
+    fun markSeen(cat: Catalog, st: UserState) {
+        st.seenCatalogVersion = cat.version
+    }
+}
+
+// ---------------------------------------------------------------- schedule
+
+/** Tiny PRNG, 32-bit output, identical to the Python one. */
+class Mulberry32(seed: Int) {
+    private var a = seed
+
+    fun nextU32(): Long {
+        a += 0x6D2B79F5
+        var t = a
+        t = (t xor (t ushr 15)) * (t or 1)
+        t = t xor (t + (t xor (t ushr 7)) * (t or 61))
+        return (t xor (t ushr 14)).toLong() and 0xFFFFFFFFL
+    }
+}
+
+data class ScheduleSettings(
+    val mode: String = "interval", // interval | fixed | random
+    val intervalMinutes: Int = 120,
+    val quietEnabled: Boolean = true,
+    val quietStart: String = "23:00",
+    val quietEnd: String = "07:00",
+    val fixedTimes: List<String> = listOf("09:00", "15:00", "21:00"),
+    val randomStart: String = "09:00",
+    val randomEnd: String = "21:00",
+    val randomCount: Int = 3,
+    val randomMinGap: Int = 45,
+)
+
+object Schedule {
+    fun hm(s: String): Int = s.split(":").let { it[0].toInt() * 60 + it[1].toInt() }
+
+    private fun at(d: LocalDate, minutes: Int): LocalDateTime =
+        d.atStartOfDay().plusMinutes(minutes.toLong())
+
+    fun randomTimes(d: LocalDate, start: String, end: String, count: Int, minGap: Int): List<Int> {
+        val s = hm(start)
+        var e = hm(end)
+        if (e <= s) e += 24 * 60
+        val n = maxOf(1, count)
+        val seg = (e - s) / n
+        val rng = Mulberry32(d.year * 10000 + d.monthValue * 100 + d.dayOfMonth)
+        return (0 until n).map { i ->
+            val room = seg - minGap
+            val off = if (room > 0) (rng.nextU32() % room).toInt() else 0
+            s + i * seg + off
+        }
+    }
+
+    private fun inQuiet(t: LocalDateTime, qs: Int, qe: Int): Boolean {
+        val m = t.hour * 60 + t.minute
+        if (qs == qe) return false
+        return if (qs < qe) m in qs until qe else (m >= qs || m < qe)
+    }
+
+    private fun quietEndAfter(t: LocalDateTime, qe: Int): LocalDateTime {
+        val c = at(t.toLocalDate(), qe)
+        return if (c.isAfter(t)) c else c.plusDays(1)
+    }
+
+    fun nextFire(nowIn: LocalDateTime, s: ScheduleSettings, lastFire: LocalDateTime?): LocalDateTime {
+        val now = nowIn.withSecond(0).withNano(0)
+        when (s.mode) {
+            "fixed" -> {
+                val times = s.fixedTimes.map { hm(it) }.sorted()
+                for (day in 0L..1L) {
+                    val d = now.toLocalDate().plusDays(day)
+                    for (m in times) at(d, m).let { if (it.isAfter(now)) return it }
+                }
+                error("unreachable")
+            }
+            "random" -> {
+                for (day in -1L..2L) {
+                    val d = now.toLocalDate().plusDays(day)
+                    for (m in randomTimes(d, s.randomStart, s.randomEnd, s.randomCount, s.randomMinGap)) {
+                        at(d, m).let { if (it.isAfter(now)) return it }
+                    }
+                }
+                error("unreachable")
+            }
+        }
+        val step = maxOf(30, s.intervalMinutes).toLong()
+        var t = if (lastFire == null) now.plusMinutes(step) else {
+            val c = lastFire.withSecond(0).withNano(0).plusMinutes(step)
+            if (!c.isAfter(now)) now.plusMinutes(1) else c
+        }
+        if (s.quietEnabled) {
+            val qs = hm(s.quietStart)
+            val qe = hm(s.quietEnd)
+            if (inQuiet(t, qs, qe)) t = quietEndAfter(t, qe)
+        }
+        return t
+    }
+}
+
+// ---------------------------------------------------------------- search
+
+object Arabic {
+    private val DIACRITICS = Regex("[ؐ-ًؚ-ٰٟۖ-ۭـ]")
+    private val MAP = mapOf('أ' to 'ا', 'إ' to 'ا', 'آ' to 'ا', 'ٱ' to 'ا', 'ى' to 'ي', 'ة' to 'ه', 'ؤ' to 'و', 'ئ' to 'ي')
+
+    fun normalize(s: String): String =
+        DIACRITICS.replace(s, "").map { MAP[it] ?: it }.joinToString("").replace(Regex("\\s+"), " ").trim()
+}

@@ -1,0 +1,53 @@
+name: windows
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["android/**", "**.md"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: windows-${{ github.ref }}, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Test + package
+        run: |
+          set -o pipefail
+          {
+            python tools/fetch_quran.py && python tools/validate_data.py &&
+            cd windows && pip install -q -e ".[dev]" && python -m pytest -q &&
+            python make_icon.py &&
+            pyinstaller --noconfirm --windowed --name Rasayel --icon rasayel.ico \
+              --add-data "../data/verses.json;data" --add-data "../data/surahs.json;data" \
+              --add-data "../data/quran-simple.txt;data" \
+              --collect-submodules winrt --collect-all windows_toasts --collect-all webview \
+              rasayel_entry.py
+          } 2>&1 | tee windows.log
+      - name: Self-test the built exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath windows/dist/Rasayel/Rasayel.exe -ArgumentList "--selftest" -Wait -PassThru
+          "selftest exit code: $($p.ExitCode)" | Tee-Object -Append windows.log
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path windows/dist/Rasayel -DestinationPath Rasayel-windows-preview.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: rasayel-windows, path: Rasayel-windows-preview.zip }
+      - name: Publish to the "preview" release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view preview >/dev/null 2>&1 || gh release create preview --prerelease --title "Preview (آخر نسخة تجريبية)" \
+            --notes "نسخة تجريبية بتتحدث تلقائي مع كل تعديل. للتجربة بس." || true
+          gh release upload preview Rasayel-windows-preview.zip --clobber
+      - name: Report
+        if: always() && github.event_name != 'pull_request'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: .github/scripts/report.sh windows ${{ job.status }} windows.log

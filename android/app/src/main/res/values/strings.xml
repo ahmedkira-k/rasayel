@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">رسايل</string>
+    <string name="channel_verse">آية</string>
+    <string name="channel_news">آيات جديدة</string>
+    <string name="new_verses_title">اتضافت %1$d آيات جديدة وشغالة</string>
+    <string name="new_verses_body">لو مش عايز أي واحدة منهم، ادخل شيلها.</string>
+</resources>
