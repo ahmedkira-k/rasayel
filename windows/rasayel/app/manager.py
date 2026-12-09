@@ -107,6 +107,8 @@ class Api:
         for k in ("quiet_start", "quiet_end", "random_start", "random_end"):
             s[k] = norm(s[k])
         s["fixed_times"] = [norm(t) for t in s["fixed_times"]]
+        from rasayel.core.schedule import max_random_count
+        s["random_count"] = max(1, min(int(s.get("random_count", 3)), max_random_count(s["random_start"], s["random_end"])))
         st = self.store.load()
         st["settings"] = {**st["settings"], **s}
         self.store.save(st)
@@ -258,7 +260,9 @@ async function settings(){const s=INIT.settings;const nx=await api().next_fire()
   else if(s.mode=='fixed')body=`<div class="muted" style="margin-bottom:8px">كل يوم في المواعيد دي</div><div class="chips">${[...s.fixed_times].sort().map(t=>`<span class="chip on">${fmt12(t)} <a style="cursor:pointer" onclick="delT('${t}')">✕</a></span>`).join('')}
      <label class="chip">＋ موعد <input type="time" style="border:0;background:none;color:inherit;font:inherit" onchange="addT(this.value)"></label></div>`;
   else body=`<div class="muted" style="margin-bottom:8px">هتوصلك في أوقات مختلفة كل يوم، جوه الوقت ده</div><div class="row">${tile('من','random_start')}${tile('لحد','random_end')}</div>
-    <div class="row" style="margin-top:12px"><b style="flex:1">كام مرة في اليوم</b><button class="ibtn" onclick="setv('random_count',Math.max(1,${s.random_count}-1))">−</button><b style="min-width:30px;text-align:center">${s.random_count}</b><button class="ibtn" onclick="setv('random_count',Math.min(12,${s.random_count}+1))">+</button></div>`;
+    <div class="row" style="margin-top:14px"><b style="flex:1">كام مرة في اليوم</b><b id="rcv" style="color:var(--p);font-size:20px">${Math.min(s.random_count,maxRC())}</b></div>
+    <input type="range" min="1" max="${maxRC()}" value="${Math.min(s.random_count,maxRC())}" style="width:100%;accent-color:var(--p)" oninput="$('#rcv').textContent=this.value" onchange="setv('random_count',+this.value)">
+    <div class="muted">أقصى عدد ${maxRC()}: رسالة كل ربع ساعة من الوقت اللي اخترته.</div>`;
   $('#m').innerHTML=`<div class="head"><button class="ibtn" onclick="home()">→</button><h1 style="font-size:22px">الإعدادات</h1></div>
   <div class="sec"><h3>الرسايل توصل إمتى؟</h3>${seg('mode',[['interval','كل فترة'],['fixed','مواعيد'],['random','عشوائي']],s.mode)}<div style="margin-top:16px">${body}</div>
    <div class="next"><span class="dot"></span>الرسالة الجاية: ${esc(nx)}</div></div>
@@ -267,6 +271,7 @@ async function settings(){const s=INIT.settings;const nx=await api().next_fire()
    <p><button class="btn tonal" onclick="restore()">↻ رجّع الآيات الافتراضية</button> <span class="muted">الآيات اللي إنت ضفتها هتفضل زي ما هي.</span></p></div>
   <p class="muted">نص القرآن من مشروع تنزيل (tanzil.net) كما هو بدون تعديل · خط أميري قرآن.</p>`}
 async function setv(k,v){INIT.settings[k]=v;if(k=='theme')theme(v);try{await api().save_settings(INIT.settings)}catch(e){toast('فيه وقت مش مظبوط')}settings()}
+function maxRC(){const s=INIT.settings,m=x=>{const[h,mm]=x.split(':').map(Number);return h*60+mm};let w=m(s.random_end)-m(s.random_start);if(w<=0)w+=1440;return Math.max(1,Math.floor(w/15))}
 function addT(t){if(t&&!INIT.settings.fixed_times.includes(t))setv('fixed_times',[...INIT.settings.fixed_times,t])}
 function delT(t){if(INIT.settings.fixed_times.length>1)setv('fixed_times',INIT.settings.fixed_times.filter(x=>x!=t))}
 async function startup(on){INIT.startup=await api().set_startup(on)}

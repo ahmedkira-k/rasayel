@@ -83,6 +83,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -126,6 +127,7 @@ import io.github.ahmedkirak.rasayel.ui.RasayelTheme
 import io.github.ahmedkirak.rasayel.ui.isDark
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.math.roundToInt
 import java.time.LocalDateTime
 
 private sealed interface Screen {
@@ -786,16 +788,29 @@ private fun SettingsScreen(
                         Muted("هتوصلك في أوقات مختلفة كل يوم، جوه الوقت ده")
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            TimeTile("من", s.randomStart, Modifier.weight(1f)) { picking = s.randomStart to { v -> set { it.copy(randomStart = v) } } }
-                            TimeTile("لحد", s.randomEnd, Modifier.weight(1f)) { picking = s.randomEnd to { v -> set { it.copy(randomEnd = v) } } }
+                            TimeTile("من", s.randomStart, Modifier.weight(1f)) {
+                                picking = s.randomStart to { v -> set { it.copy(randomStart = v, randomCount = it.randomCount.coerceAtMost(Schedule.maxRandomCount(v, it.randomEnd))) } }
+                            }
+                            TimeTile("لحد", s.randomEnd, Modifier.weight(1f)) {
+                                picking = s.randomEnd to { v -> set { it.copy(randomEnd = v, randomCount = it.randomCount.coerceAtMost(Schedule.maxRandomCount(it.randomStart, v))) } }
+                            }
                         }
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(14.dp))
+                        val maxCount = Schedule.maxRandomCount(s.randomStart, s.randomEnd)
+                        val current = s.randomCount.coerceIn(1, maxCount)
+                        var drag by remember(current, maxCount) { mutableStateOf(current.toFloat()) }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("كام مرة في اليوم", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                            FilledTonalIconButton(onClick = { if (s.randomCount > 1) set { it.copy(randomCount = it.randomCount - 1) } }) { Text("−", fontSize = 20.sp) }
-                            Text("${s.randomCount}", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(horizontal = 10.dp))
-                            FilledTonalIconButton(onClick = { if (s.randomCount < 12) set { it.copy(randomCount = it.randomCount + 1) } }) { Icon(Icons.Filled.Add, "زوّد") }
+                            Text("${drag.roundToInt()}", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = MaterialTheme.colorScheme.primary)
                         }
+                        if (maxCount > 1) {
+                            Slider(
+                                value = drag, onValueChange = { drag = it },
+                                valueRange = 1f..maxCount.toFloat(), steps = (maxCount - 2).coerceAtLeast(0),
+                                onValueChangeFinished = { set { it.copy(randomCount = drag.roundToInt()) } },
+                            )
+                        }
+                        Muted("أقصى عدد $maxCount: رسالة كل ربع ساعة من الوقت اللي اخترته.")
                     }
                 }
                 Spacer(Modifier.height(14.dp))

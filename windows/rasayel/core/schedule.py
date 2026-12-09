@@ -34,17 +34,28 @@ def _at(d: date, minutes: int) -> datetime:
     return datetime.combine(d, time()) + timedelta(minutes=minutes)
 
 
+def window_minutes(start: str, end: str) -> int:
+    s, e = hm(start), hm(end)
+    return e - s if e > s else e + 24 * 60 - s
+
+
+def max_random_count(start: str, end: str) -> int:
+    """At most one message per quarter hour of the window (10:00-11:00 -> 4)."""
+    return max(1, window_minutes(start, end) // 15)
+
+
 def random_times(d: date, start: str, end: str, count: int, min_gap: int) -> list[int]:
-    """Minutes-of-day for `count` random times in [start, end), at least min_gap apart."""
+    """Minutes-of-day for `count` random times in [start, end), spread out (min_gap apart when there's room)."""
     s, e = hm(start), hm(end)
     if e <= s:
         e += 24 * 60
-    count = max(1, count)
+    count = max(1, min(count, max_random_count(start, end)))
     seg = (e - s) // count
+    gap = min(min_gap, seg // 2)  # many times in a short window: shrink the gap, keep some randomness
     rng = Mulberry32(d.year * 10000 + d.month * 100 + d.day)
     out = []
     for i in range(count):
-        room = seg - min_gap
+        room = seg - gap
         off = rng.next_u32() % room if room > 0 else 0
         out.append(s + i * seg + off)
     return out

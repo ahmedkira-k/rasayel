@@ -125,15 +125,25 @@ object Schedule {
     private fun at(d: LocalDate, minutes: Int): LocalDateTime =
         d.atStartOfDay().plusMinutes(minutes.toLong())
 
+    fun windowMinutes(start: String, end: String): Int {
+        val s = hm(start)
+        val e = hm(end)
+        return if (e > s) e - s else e + 24 * 60 - s
+    }
+
+    /** At most one message per quarter hour of the window (10:00-11:00 -> 4). */
+    fun maxRandomCount(start: String, end: String): Int = maxOf(1, windowMinutes(start, end) / 15)
+
     fun randomTimes(d: LocalDate, start: String, end: String, count: Int, minGap: Int): List<Int> {
         val s = hm(start)
         var e = hm(end)
         if (e <= s) e += 24 * 60
-        val n = maxOf(1, count)
+        val n = maxOf(1, minOf(count, maxRandomCount(start, end)))
         val seg = (e - s) / n
+        val gap = minOf(minGap, seg / 2) // many times in a short window: shrink the gap, keep some randomness
         val rng = Mulberry32(d.year * 10000 + d.monthValue * 100 + d.dayOfMonth)
         return (0 until n).map { i ->
-            val room = seg - minGap
+            val room = seg - gap
             val off = if (room > 0) (rng.nextU32() % room).toInt() else 0
             s + i * seg + off
         }

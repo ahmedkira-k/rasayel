@@ -84,3 +84,16 @@ def test_merge_keeps_user_choice_across_update():
 
 def test_normalize():
     assert normalize("فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا") == "فان مع العسر يسرا"
+
+
+def test_random_count_is_capped_by_quarter_hours():
+    from datetime import date
+
+    from rasayel.core.schedule import max_random_count, random_times
+    assert max_random_count("10:00", "11:00") == 4
+    assert max_random_count("10:00", "22:00") == 48
+    assert max_random_count("22:00", "02:00") == 16
+    ts = random_times(date(2026, 12, 9), "10:00", "11:00", 30, 45)
+    assert len(ts) == 4 and all(600 <= t < 660 for t in ts) and len(set(ts)) == 4
+    ts = random_times(date(2026, 12, 9), "10:00", "22:00", 48, 45)
+    assert len(ts) == 48 and all(b > a for a, b in zip(ts, ts[1:]))

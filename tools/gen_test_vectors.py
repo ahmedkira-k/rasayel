@@ -27,6 +27,9 @@ def sched_cases():
         {"mode": "fixed", "fixed_times": ["21:00", "09:00", "15:30"]},
         {"mode": "random", "random_start": "08:00", "random_end": "22:00", "random_count": 4, "random_min_gap": 45},
         {"mode": "random", "random_start": "20:00", "random_end": "02:00", "random_count": 3, "random_min_gap": 30},
+        {"mode": "random", "random_start": "10:00", "random_end": "11:00", "random_count": 4, "random_min_gap": 45},
+        {"mode": "random", "random_start": "10:00", "random_end": "22:00", "random_count": 48, "random_min_gap": 45},
+        {"mode": "random", "random_start": "10:00", "random_end": "11:00", "random_count": 30, "random_min_gap": 45},
     ]
     nows = ["2026-12-09T10:18", "2026-12-09T22:30", "2026-12-31T23:59", "2027-02-28T06:59", "2026-12-10T00:30"]
     lasts = [None, "2026-12-09T09:00", "2026-12-08T20:00", "2026-12-09T22:00"]

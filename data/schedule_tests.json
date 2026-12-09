@@ -1115,6 +1115,186 @@
    "now": "2026-12-10T00:30",
    "last_fire": null,
    "expected": "2026-12-10T01:05"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "11:00",
+    "random_count": 4,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": null,
+   "expected": "2026-12-09T10:37"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "11:00",
+    "random_count": 4,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": null,
+   "expected": "2026-12-10T10:01"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "11:00",
+    "random_count": 4,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": null,
+   "expected": "2027-01-01T10:02"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "11:00",
+    "random_count": 4,
+    "random_min_gap": 45
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": null,
+   "expected": "2027-02-28T10:01"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "11:00",
+    "random_count": 4,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": null,
+   "expected": "2026-12-10T10:01"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "22:00",
+    "random_count": 48,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": null,
+   "expected": "2026-12-09T10:37"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "22:00",
+    "random_count": 48,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": null,
+   "expected": "2026-12-10T10:01"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "22:00",
+    "random_count": 48,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": null,
+   "expected": "2027-01-01T10:02"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "22:00",
+    "random_count": 48,
+    "random_min_gap": 45
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": null,
+   "expected": "2027-02-28T10:01"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "22:00",
+    "random_count": 48,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": null,
+   "expected": "2026-12-10T10:01"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "11:00",
+    "random_count": 30,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-09T10:18",
+   "last_fire": null,
+   "expected": "2026-12-09T10:37"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "11:00",
+    "random_count": 30,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-09T22:30",
+   "last_fire": null,
+   "expected": "2026-12-10T10:01"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "11:00",
+    "random_count": 30,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-31T23:59",
+   "last_fire": null,
+   "expected": "2027-01-01T10:02"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "11:00",
+    "random_count": 30,
+    "random_min_gap": 45
+   },
+   "now": "2027-02-28T06:59",
+   "last_fire": null,
+   "expected": "2027-02-28T10:01"
+  },
+  {
+   "settings": {
+    "mode": "random",
+    "random_start": "10:00",
+    "random_end": "11:00",
+    "random_count": 30,
+    "random_min_gap": 45
+   },
+   "now": "2026-12-10T00:30",
+   "last_fire": null,
+   "expected": "2026-12-10T10:01"
   }
  ]
 }
