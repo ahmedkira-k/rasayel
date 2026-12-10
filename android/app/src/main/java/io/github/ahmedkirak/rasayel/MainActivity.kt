@@ -743,6 +743,11 @@ private fun SettingsScreen(
     val next = remember(tick, s) { Schedule.nextFire(LocalDateTime.now(), s, st.lastFire) }
     val exactOk = remember(tick) { Alarms.canExact(ctx) }
     val overlayOk = remember(tick) { Popup.allowed(ctx) }
+    // Android 13+ blocks this permission for apps installed outside a store until the user
+    // allows "restricted settings" in App info. We can't do it for them, but we can walk them through it.
+    var overlayAsked by remember { mutableStateOf(false) }
+    var restrictedHelp by remember { mutableStateOf(false) }
+    LaunchedEffect(tick) { if (overlayAsked && !overlayOk && Build.VERSION.SDK_INT >= 33) restrictedHelp = true }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
         Column(Modifier.statusBarsPadding()) { TopBar("الإعدادات", back) }
@@ -879,7 +884,11 @@ private fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                     if (!overlayOk) {
                         PermissionRow("محتاج إذن «الظهور فوق التطبيقات»", "من غيره هتوصلك نوتفكيشن عادية.") {
+                            overlayAsked = true
                             ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
+                        }
+                        if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = { restrictedHelp = true }) {
+                            Text("الإذن مش راضي يتفعّل؟")
                         }
                     } else {
                         Muted("بيختفي لوحده بعد المدة دي، أو لما تدوس عليه أو تسحبه للجنب.")
@@ -946,6 +955,31 @@ private fun SettingsScreen(
             Muted("لو الرسايل بتتأخر، شيل «رسايل» من توفير البطارية في إعدادات الموبايل.", Modifier.padding(horizontal = 6.dp))
             Muted("نص القرآن من مشروع تنزيل (tanzil.net) كما هو بدون تعديل · خط أميري قرآن.", Modifier.padding(horizontal = 6.dp))
         }
+    }
+
+    if (restrictedHelp) {
+        AlertDialog(
+            onDismissRequest = { restrictedHelp = false; overlayAsked = false },
+            title = { Text("الموبايل قافل الإذن ده") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("أندرويد بيقفل الإذن ده لأي أبلكيشن متسطّب من برّه المتجر، ولازم تفتحه إنت مرة واحدة:")
+                    Text("1. دوس «افتح معلومات التطبيق» تحت")
+                    Text("2. دوس ⋮ (التلات نقط) فوق")
+                    Text("3. اختار «السماح بالإعدادات المقيدة» (Allow restricted settings) وأكّد")
+                    Text("4. ارجع هنا ودوس «اسمح» تاني")
+                    Muted("لو مش لاقي التلات نقط، افتح «اسمح» مرة الأول ولما يرفض ارجع جرّب تاني. ده مش هيظهر للي هينزّل الأبلكيشن من Google Play.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    restrictedHelp = false
+                    overlayAsked = true
+                    ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+                }) { Text("افتح معلومات التطبيق") }
+            },
+            dismissButton = { TextButton(onClick = { restrictedHelp = false; overlayAsked = false }) { Text("بعدين") } },
+        )
     }
 
     picking?.let { (initial, apply) ->
