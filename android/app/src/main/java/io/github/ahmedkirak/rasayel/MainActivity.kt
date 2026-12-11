@@ -116,6 +116,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.ahmedkirak.rasayel.core.Catalog
 import io.github.ahmedkirak.rasayel.core.Merge
 import io.github.ahmedkirak.rasayel.core.Schedule
 import io.github.ahmedkirak.rasayel.core.ScheduleSettings
@@ -280,6 +281,14 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
                                 val d = Alarms.fireOne(ctx, store, prefix = "تجربة: ", setLastFire = false)
                                 st.log.clear(); st.log.addAll(d.log); rev++
                             },
+                            onExport = if (BuildConfig.DEBUG) ({
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "verses.json")
+                                    putExtra(Intent.EXTRA_TEXT, versesJson(cat, store.active(st)))
+                                }
+                                ctx.startActivity(Intent.createChooser(send, "تصدير الآيات"))
+                            }) else null,
                         )
                         is Screen.View -> ViewScreen(quran, s.id, back = { screen = Screen.Home })
                     }
@@ -287,6 +296,19 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
             }
         }
     }
+}
+
+/**
+ * Debug-only tool: the verses that are on right now, written exactly in the shape of
+ * data/verses.json, so a list edited on the phone can replace the shipped catalog.
+ * Shipped verses keep their added_in; the user's own get the current catalog version.
+ */
+private fun versesJson(cat: Catalog, ids: List<String>): String {
+    val addedIn = cat.verses.associate { it.id to it.addedIn }
+    val lines = ids.joinToString(",\n") { id ->
+        "    {\"id\": \"$id\", \"added_in\": ${addedIn[id] ?: cat.version}}"
+    }
+    return "{\n  \"catalog_version\": ${cat.version},\n  \"verses\": [\n$lines\n  ]\n}\n"
 }
 
 // ------------------------------------------------------------------ building blocks
@@ -730,6 +752,7 @@ private fun SettingsScreen(
     onChange: ((AppState) -> Unit) -> Unit,
     onRestore: () -> Unit,
     onTest: () -> Unit,
+    onExport: (() -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
     val x = LocalExtra.current
@@ -939,6 +962,14 @@ private fun SettingsScreen(
                 }
                 Spacer(Modifier.height(6.dp))
                 Muted("الآيات اللي إنت ضفتها هتفضل زي ما هي.")
+                if (onExport != null) { // debug builds only
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = onExport, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Icon(Icons.Filled.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("تصدير الآيات (verses.json)")
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Muted("نسخة المطوّر بس: بتطلّع الآيات الشغالة دلوقتي بنفس شكل ملف الآيات الأساسي.")
+                }
             }
 
             if (st.log.isNotEmpty()) SectionCard("آخر اللي حصل") {
