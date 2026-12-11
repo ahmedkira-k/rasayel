@@ -53,10 +53,24 @@ object Popup {
         val text = q.text(ref)
         if (Looper.myLooper() == Looper.getMainLooper()) return attach(app, id, label, text, theme, seconds * 1000L)
         val done = java.util.concurrent.CountDownLatch(1)
-        var ok = false
-        main.post { ok = attach(app, id, label, text, theme, seconds * 1000L); done.countDown() }
-        done.await(3, java.util.concurrent.TimeUnit.SECONDS)
-        return ok
+        val ok = java.util.concurrent.atomic.AtomicBoolean(false)
+        // Whoever claims this first decides: the UI thread (shows the card) or the timeout (gives up).
+        // So a late UI thread can't show the card after we already reported failure (and sent a notification).
+        val claimed = java.util.concurrent.atomic.AtomicBoolean(false)
+        val job = Runnable {
+            if (claimed.compareAndSet(false, true)) {
+                try { ok.set(attach(app, id, label, text, theme, seconds * 1000L)) } finally { done.countDown() }
+            }
+        }
+        main.post(job)
+        if (!done.await(3, java.util.concurrent.TimeUnit.SECONDS)) {
+            if (claimed.compareAndSet(false, true)) {
+                main.removeCallbacks(job)
+                return false
+            }
+            done.await() // the UI thread is attaching right now: wait for its answer
+        }
+        return ok.get()
     }
 
     private fun dp(ctx: Context, v: Float) =

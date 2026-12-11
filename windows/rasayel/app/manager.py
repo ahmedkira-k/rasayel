@@ -16,7 +16,11 @@ from rasayel.core import merge
 from rasayel.core.ids import VerseRef, parse
 from rasayel.core.quran import Quran
 
-TIME = re.compile(r"^([01]?\d|2[0-3]):[0-5]\d$")
+TIME = re.compile(r"^([01]?[0-9]|2[0-3]):[0-5][0-9]$")
+# The settings the manager window owns. "active" is not one of them: it has its own call
+# (set_active) and is also switched from the tray.
+SETTINGS_KEYS = ("mode", "interval_minutes", "quiet_enabled", "quiet_start", "quiet_end",
+                 "fixed_times", "random_start", "random_end", "random_count", "random_min_gap", "theme")
 
 
 class Api:
@@ -24,12 +28,11 @@ class Api:
         self.store = Store()
         self.q = Quran(data_dir())
         self._focus = focus
-        st = self.store.load()
-        self.fresh = merge.new_ids(self.store.catalog, Store.user(st))
-        u = Store.user(st)
-        merge.mark_seen(self.store.catalog, u)
-        st["user"] = u.to_dict()
-        self.store.save(st)
+        with self.store.edit() as st:
+            self.fresh = merge.new_ids(self.store.catalog, Store.user(st))
+            u = Store.user(st)
+            merge.mark_seen(self.store.catalog, u)
+            st["user"] = u.to_dict()
 
     def focus_payload(self):
         if self._focus and self._focus.startswith("v:"):
@@ -70,11 +73,10 @@ class Api:
         return [self._card(v) for v in merge.active_ids(self.store.catalog, Store.user(st))]
 
     def _edit(self, fn) -> list[dict]:
-        st = self.store.load()
-        u = Store.user(st)
-        fn(u)
-        st["user"] = u.to_dict()
-        self.store.save(st)
+        with self.store.edit() as st:
+            u = Store.user(st)
+            fn(u)
+            st["user"] = u.to_dict()
         return self.verses()
 
     def remove(self, vid: str):
@@ -101,6 +103,12 @@ class Api:
                 "words": self.q.ayah(s, a).split(" "), "max": self.q.surahs[s - 1]["ayat"]}
 
     def save_settings(self, s: dict) -> bool:
+        # Only what this screen edits. The page sends its whole (possibly old) copy of the
+        # settings, so e.g. a stale "active" must not undo a switch-off done from the tray.
+        s = {k: v for k, v in s.items() if k in SETTINGS_KEYS}
+        for k in SETTINGS_KEYS:
+            if k not in s:
+                raise ValueError(k)
         for k in ("quiet_start", "quiet_end", "random_start", "random_end"):
             if not TIME.match(str(s.get(k, ""))):
                 raise ValueError(k)
@@ -114,18 +122,16 @@ class Api:
         s["fixed_times"] = [norm(t) for t in s["fixed_times"]]
         from rasayel.core.schedule import max_random_count
         s["random_count"] = max(1, min(int(s.get("random_count", 3)), max_random_count(s["random_start"], s["random_end"])))
-        st = self.store.load()
-        st["settings"] = {**st["settings"], **s}
-        self.store.save(st)
+        with self.store.edit() as st:
+            st["settings"] = {**st["settings"], **s}
         return True
 
     def set_active(self, on: bool) -> bool:
         from datetime import datetime
-        st = self.store.load()
-        st["settings"]["active"] = bool(on)
-        if on:
-            st["last_fire"] = datetime.now().isoformat(timespec="minutes")
-        self.store.save(st)
+        with self.store.edit() as st:
+            st["settings"]["active"] = bool(on)
+            if on:
+                st["last_fire"] = datetime.now().isoformat(timespec="minutes")
         return bool(on)
 
     def set_startup(self, on: bool) -> bool:

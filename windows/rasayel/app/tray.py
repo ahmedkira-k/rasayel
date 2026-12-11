@@ -49,13 +49,11 @@ class TrayApp:
         return bool(self.store.load()["settings"].get("active", True))
 
     def _toggle_active(self, _icon, _item):
-        with self.lock:
-            st = self.store.load()
+        with self.lock, self.store.edit() as st:
             on = not st["settings"].get("active", True)
             st["settings"]["active"] = on
             if on:  # count the interval from now
                 st["last_fire"] = datetime.now().isoformat(timespec="minutes")
-            self.store.save(st)
 
     def _toggle_startup(self, _icon, _item):
         system.set_startup(not system.startup_enabled())
@@ -69,16 +67,23 @@ class TrayApp:
         st.setdefault("log", []).insert(0, f"{datetime.now():%H:%M:%S}  {line}")
         del st["log"][20:]
 
-    def fire(self, why: str = "") -> None:
-        with self.lock:
-            st = self.store.load()
+    _ANY = object()
+
+    def fire(self, why: str = "", expect_last: object = _ANY) -> bool:
+        """Send one verse now. With `expect_last` (the scheduled path), first re-check under the
+        lock that nobody fired since the slot was planned (e.g. a manual "آية دلوقتي" a moment
+        before) and that messages are still on; if not, send nothing and return False."""
+        with self.lock, self.store.edit() as st:
+            if expect_last is not TrayApp._ANY and (
+                    st.get("last_fire", "") != expect_last or not st["settings"].get("active", True)):
+                return False
             vid = self.store.pick_next(st)
             st["last_fire"] = datetime.now().replace(second=0, microsecond=0).isoformat(timespec="minutes")
             self._log(st, f"{why}نوتفكيشن · {vid}" if vid else "مفيش آيات شغالة")
-            self.store.save(st)
         if vid:
             system.toast(self.quran.label(vid), self.quran.text(vid),
                          on_click=lambda: system.open_manager("--verse", vid))
+        return True
 
     def _announce_new(self) -> None:
         st = self.store.load()
@@ -109,12 +114,11 @@ class TrayApp:
                     due = next_fire(datetime.now(), st["settings"], Store.last_fire(st))
                     seen_mtime = self.store.mtime()
                 if st["settings"].get("active", True) and datetime.now() >= due:
-                    self.fire()
-                    st = self.store.load()
-                    due = next_fire(datetime.now(), st["settings"], Store.last_fire(st))
-                    with self.lock:
-                        self._log(st, f"الجاية {due:%H:%M}")
-                        self.store.save(st)
+                    fired = self.fire(expect_last=st.get("last_fire", ""))
+                    with self.lock, self.store.edit() as st:
+                        due = next_fire(datetime.now(), st["settings"], Store.last_fire(st))
+                        if fired:
+                            self._log(st, f"الجاية {due:%H:%M}")
                     seen_mtime = self.store.mtime()
             except Exception:
                 system.log_error("clock:\n" + traceback.format_exc())
