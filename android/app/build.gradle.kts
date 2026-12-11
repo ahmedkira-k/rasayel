@@ -16,7 +16,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.rasayel"
+        applicationId = "app.rasayel" // final: never change after the first release
         minSdk = 26
         targetSdk = 35
         versionCode = vMajor * 10000 + vMinor * 100 + vPatch
