@@ -27,8 +27,9 @@ jobs:
         env: { APP_VERSION: "0.0.${{ github.run_number }}" }
         run: |
           set -o pipefail
-          gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug 2>&1 | tee ../android.log
+          gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease 2>&1 | tee ../android.log
           cp app/build/outputs/apk/debug/app-debug.apk ../rasayel-preview.apk
+          ls -la app/build/outputs/apk/release/ | tee -a ../android.log
       - uses: actions/upload-artifact@v4
         with: { name: rasayel-android-debug, path: rasayel-preview.apk }
       - name: Publish to the "preview" release
