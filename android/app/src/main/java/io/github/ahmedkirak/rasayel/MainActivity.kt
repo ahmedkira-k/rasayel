@@ -932,7 +932,8 @@ private fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("لو الموبايل مقفول", style = MaterialTheme.typography.titleSmall)
-                            Muted(if (st.popupFallback) "هتوصلك نوتفكيشن بدل الـ Pop-up" else "مفيش حاجة، والآية تستنى المرة الجاية")
+                            Muted("هيستنى لحد ما تفتحه (لحد 20 دقيقة) ويظهر الـ Pop-up. لو فضل مقفول: " +
+                                if (st.popupFallback) "هتوصلك نوتفكيشن بداله" else "مفيش حاجة، والآية تستنى المرة الجاية")
                         }
                         Switch(st.popupFallback, { v -> onChange { it.popupFallback = v } })
                     }
