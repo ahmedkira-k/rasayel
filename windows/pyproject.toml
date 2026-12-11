@@ -3,6 +3,7 @@ name = "rasayel"
 version = "0.0.1"
 description = "Ad-free Quran verse reminders for the Windows tray"
 requires-python = ">=3.11"
+license = { text = "GPL-3.0-or-later" }
 dependencies = [
     "pystray==0.19.5",
     "Pillow>=10",

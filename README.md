@@ -55,4 +55,4 @@ pyw -m rasayel
 ## المصادر
 
 نص القرآن من [Tanzil](https://tanzil.net) كما هو بدون أي تعديل — شوف [ATTRIBUTION.md](ATTRIBUTION.md).
-الكود: [MIT](LICENSE).
+الكود: [GPL-3.0](LICENSE) — أي نسخة معدّلة لازم تفضل مفتوحة بنفس الرخصة. نص القرآن والخط ليهم رخصهم (ATTRIBUTION.md).

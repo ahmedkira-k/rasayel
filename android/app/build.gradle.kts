@@ -16,7 +16,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.ahmedkirak.rasayel"
+        applicationId = "app.rasayel"
         minSdk = 26
         targetSdk = 35
         versionCode = vMajor * 10000 + vMinor * 100 + vPatch

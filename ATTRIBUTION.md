@@ -1,3 +1,6 @@
+The app's own code is licensed under GPL-3.0 (see LICENSE). The Quran text and the font below
+keep their own licenses and are not covered by it.
+
 # Quran text
 
 The Quran text in `data/quran-simple.txt` is from the **Tanzil Project** — https://tanzil.net
