@@ -13,12 +13,12 @@ val dataDir = rootDir.parentFile.resolve("data")
 
 android {
     namespace = "io.github.ahmedkirak.rasayel"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.rasayel" // final: never change after the first release
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = vMajor * 10000 + vMinor * 100 + vPatch
         versionName = appVersion
     }
