@@ -33,7 +33,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.RELEASE_PASSPHRASE }}
         run: |
           gradle --no-daemon testReleaseUnitTest assembleRelease
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk | head -3
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | head -3
           cp app/build/outputs/apk/release/app-release.apk ../rasayel-${{ github.ref_name }}.apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: "rasayel-*.apk" }

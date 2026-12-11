@@ -42,7 +42,7 @@ jobs:
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in release.keystore.enc -out "$RUNNER_TEMP/r.keystore" -pass env:RELEASE_PASSPHRASE
           KEYSTORE_FILE="$RUNNER_TEMP/r.keystore" KEYSTORE_PASSWORD="$RELEASE_PASSPHRASE" KEY_PASSWORD="$RELEASE_PASSPHRASE" \
             gradle --no-daemon -q assembleRelease
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -i "SHA-256" | tee -a ../android.log
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -i "SHA-256" | tee -a ../android.log
           echo "release key: OK" | tee -a ../android.log
           rm -f "$RUNNER_TEMP/r.keystore"
       - uses: actions/upload-artifact@v4
