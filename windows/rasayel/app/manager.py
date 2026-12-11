@@ -42,7 +42,7 @@ class Api:
     def init(self) -> dict:
         st = self.store.load()
         f = self.focus_payload()
-        return {"settings": st["settings"], "surahs": self.q.surahs, "focus": f,
+        return {"settings": st["settings"], "surahs": self.q.surahs, "focus": f, "log": st.get("log", []),
                 "startup": _startup_enabled()}
 
     def focus(self, vid: str) -> dict:
@@ -61,6 +61,9 @@ class Api:
         day = {date.today(): "النهارده", date.today() + timedelta(days=1): "بكرة"}.get(t.date(), f"{t.day}/{t.month}")
         h = t.hour % 12 or 12
         return f"{day} {h}:{t.minute:02d} {'ص' if t.hour < 12 else 'م'}"
+
+    def log(self) -> list[str]:
+        return self.store.load().get("log", [])
 
     def verses(self) -> list[dict]:
         st = self.store.load()
@@ -284,7 +287,9 @@ async function settings(){const s=INIT.settings;const nx=await api().next_fire()
   <div class="sec"><h3>المظهر</h3>${seg('theme',[['system','تلقائي'],['light','فاتح'],['dark','غامق']],s.theme)}</div>
   <div class="sec"><h3>أدوات</h3><div class="row"><label class="switch"><input type="checkbox" ${INIT.startup?'checked':''} onchange="startup(this.checked)"><span></span></label> تشغيل مع الويندوز</div>
    <p><button class="btn tonal" onclick="restore()">↻ رجّع الآيات الافتراضية</button> <span class="muted">الآيات اللي إنت ضفتها هتفضل زي ما هي.</span></p></div>
-  <p class="muted">نص القرآن من مشروع تنزيل (tanzil.net) كما هو بدون تعديل · خط أميري قرآن.</p>`}
+  <div class="sec"><h3>آخر اللي حصل</h3><div id="lg" class="muted" style="font-family:Consolas,monospace;white-space:pre-line">…</div></div>
+  <p class="muted">نص القرآن من مشروع تنزيل (tanzil.net) كما هو بدون تعديل · خط أميري قرآن.</p>`;
+  api().log().then(l=>{const e=$('#lg');if(e)e.textContent=l.length?l.slice(0,12).join('\n'):'لسه مفيش رسايل طلعت.'})}
 async function setv(k,v){INIT.settings[k]=v;if(k=='theme')theme(v);try{await api().save_settings(INIT.settings)}catch(e){toast('فيه وقت مش مظبوط')}settings()}
 function maxRC(){const s=INIT.settings,m=x=>{const[h,mm]=x.split(':').map(Number);return h*60+mm};let w=m(s.random_end)-m(s.random_start);if(w<=0)w+=1440;return Math.max(1,Math.floor(w/15))}
 function addT(t){if(t&&!INIT.settings.fixed_times.includes(t))setv('fixed_times',[...INIT.settings.fixed_times,t])}

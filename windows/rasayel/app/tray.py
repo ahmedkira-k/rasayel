@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 import time
+import traceback
 from datetime import datetime
 
 import pystray
@@ -36,7 +37,7 @@ class TrayApp:
     def _menu(self):
         return pystray.Menu(
             pystray.MenuItem("الرسايل شغّالة", self._toggle_active, checked=lambda _i: self._active()),
-            pystray.MenuItem("آية دلوقتي", lambda: self.fire(), default=True),
+            pystray.MenuItem("آية دلوقتي", lambda: self.fire("بإيدك: "), default=True),
             pystray.MenuItem("إدارة الآيات والإعدادات…", lambda: system.open_manager()),
             pystray.MenuItem("تشغيل مع الويندوز", self._toggle_startup,
                              checked=lambda _i: system.startup_enabled()),
@@ -63,11 +64,17 @@ class TrayApp:
         self.stop.set()
         icon.stop()
 
-    def fire(self) -> None:
+    @staticmethod
+    def _log(st: dict, line: str) -> None:
+        st.setdefault("log", []).insert(0, f"{datetime.now():%H:%M:%S}  {line}")
+        del st["log"][20:]
+
+    def fire(self, why: str = "") -> None:
         with self.lock:
             st = self.store.load()
             vid = self.store.pick_next(st)
             st["last_fire"] = datetime.now().replace(second=0, microsecond=0).isoformat(timespec="minutes")
+            self._log(st, f"{why}نوتفكيشن · {vid}" if vid else "مفيش آيات شغالة")
             self.store.save(st)
         if vid:
             system.toast(self.quran.label(vid), self.quran.text(vid),
@@ -88,19 +95,32 @@ class TrayApp:
     def _clock(self) -> None:
         """Same rule as the Android alarm: book one time, fire, book the next.
         Checks the wall clock every 10 s, so sleep/hibernate can't lose a slot,
-        and a slot missed while the PC was off fires once, not as a burst."""
-        self._announce_new()
-        seen_mtime = self.store.mtime()
-        due = self._plan()
-        while not self.stop.wait(10):
-            if self.store.mtime() != seen_mtime:  # settings changed in the manager window
-                due = self._plan()
-            if not self.store.load()["settings"].get("active", True):
-                continue  # switched off
-            if datetime.now() >= due:
-                self.fire()
-                due = self._plan()
-            seen_mtime = self.store.mtime()
+        and a slot missed while the PC was off fires once, not as a burst.
+        Never dies: any error is written to rasayel.log and the loop goes on."""
+        try:
+            self._announce_new()
+        except Exception:
+            system.log_error("announce:\n" + traceback.format_exc())
+        seen_mtime, due = 0.0, None
+        while True:
+            try:
+                st = self.store.load()
+                if self.store.mtime() != seen_mtime or due is None:  # settings changed in the window
+                    due = next_fire(datetime.now(), st["settings"], Store.last_fire(st))
+                    seen_mtime = self.store.mtime()
+                if st["settings"].get("active", True) and datetime.now() >= due:
+                    self.fire()
+                    st = self.store.load()
+                    due = next_fire(datetime.now(), st["settings"], Store.last_fire(st))
+                    with self.lock:
+                        self._log(st, f"الجاية {due:%H:%M}")
+                        self.store.save(st)
+                    seen_mtime = self.store.mtime()
+            except Exception:
+                system.log_error("clock:\n" + traceback.format_exc())
+                due = None
+            if self.stop.wait(10):
+                return
 
     def run(self) -> None:
         threading.Thread(target=self._clock, daemon=True).start()
