@@ -793,7 +793,7 @@ private fun SettingsScreen(
                         Spacer(Modifier.height(8.dp))
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             // "every minute" is a developer test, debug builds only
-                            (if (BuildConfig.DEBUG) listOf(1 to "دقيقة (تجربة)") else emptyList()) + listOf(5 to "5 دقايق", 15 to "ربع ساعة", 30 to "نص ساعة", 60 to "ساعة",
+                            (if (BuildConfig.DEBUG) listOf(1 to "دقيقة (تجربة)") else emptyList()) + listOf(5 to "5 دقايق", 10 to "10 دقايق", 15 to "ربع ساعة", 30 to "نص ساعة", 60 to "ساعة",
                                 120 to "ساعتين", 180 to "3 ساعات", 240 to "4 ساعات", 360 to "6 ساعات", 720 to "12 ساعة").forEach { (m, l) ->
                                 FilterChip(
                                     selected = s.intervalMinutes == m, onClick = { set { it.copy(intervalMinutes = m) } },

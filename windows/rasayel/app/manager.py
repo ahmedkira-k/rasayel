@@ -276,7 +276,7 @@ async function settings(){const s=INIT.settings;const nx=await api().next_fire()
   const seg=(name,opts,cur)=>`<div class="seg">${opts.map(([k,l])=>`<button class="${cur==k?'on':''}" onclick="setv('${name}','${k}')">${l}</button>`).join('')}</div>`;
   const tile=(lab,key)=>`<label class="tile"><div class="muted">${lab}</div><input type="time" value="${s[key]}" onchange="setv('${key}',this.value)"></label>`;
   let body='';
-  if(s.mode=='interval')body=`<div class="muted" style="margin-bottom:8px">كل قد إيه؟</div><div class="chips">${[[5,'5 دقايق'],[15,'ربع ساعة'],[30,'نص ساعة'],[60,'ساعة'],[120,'ساعتين'],[180,'3 ساعات'],[240,'4 ساعات'],[360,'6 ساعات'],[720,'12 ساعة']]
+  if(s.mode=='interval')body=`<div class="muted" style="margin-bottom:8px">كل قد إيه؟</div><div class="chips">${[[5,'5 دقايق'],[10,'10 دقايق'],[15,'ربع ساعة'],[30,'نص ساعة'],[60,'ساعة'],[120,'ساعتين'],[180,'3 ساعات'],[240,'4 ساعات'],[360,'6 ساعات'],[720,'12 ساعة']]
      .map(([m,l])=>`<button class="chip ${s.interval_minutes==m?'on':''}" onclick="setv('interval_minutes',${m})">${l}</button>`).join('')}</div>
     <div class="row" style="margin-top:16px"><div style="flex:1"><b>ساعات هدوء</b><div class="muted">مفيش رسايل في الوقت ده</div></div>
      <label class="switch"><input type="checkbox" ${s.quiet_enabled?'checked':''} onchange="setv('quiet_enabled',this.checked)"><span></span></label></div>
