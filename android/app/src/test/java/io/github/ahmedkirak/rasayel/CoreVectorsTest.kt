@@ -26,6 +26,15 @@ class CoreVectorsTest {
         listOf("94:6", "65:2-3", "2:286#1-9").forEach { assertEquals(it, VerseRef.parse(it).toId()) }
     }
 
+    @Test fun idVectors() {
+        val v = json("merge_tests.json").getJSONObject("ids")
+        val valid = v.getJSONObject("valid")
+        valid.keys().forEach { assertEquals(valid.getString(it), VerseRef.parse(it).toId()) }
+        v.getJSONArray("invalid").strings().forEach { bad ->
+            assertEquals("should refuse '$bad'", true, runCatching { VerseRef.parse(bad) }.isFailure)
+        }
+    }
+
     @Test fun rng() {
         val v = json("schedule_tests.json")
         val r = Mulberry32(v.getInt("rng_seed"))

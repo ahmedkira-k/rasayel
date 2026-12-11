@@ -1,10 +1,13 @@
 """App state on disk: %APPDATA%\\Rasayel\\state.json (same shape as the Android file)."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import random
 import sys
+import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -38,15 +41,111 @@ def state_dir() -> Path:
     return d
 
 
+class _FileLock:
+    """Cross-process lock on state.lock, so the tray and the manager window never write over
+    each other's changes. Re-entrant inside one process (the file lock is taken once).
+    If the lock can't be had in ~10 s, go on without it rather than freeze the app."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        self._local = threading.RLock()
+        self._depth = 0
+        self._fh = None
+
+    def _acquire_file(self) -> None:
+        try:
+            fh = open(self.path, "a+b")
+        except OSError:
+            return
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+
+                    fh.seek(0)
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self._fh = fh
+                return
+            except OSError:
+                if time.monotonic() > deadline:
+                    fh.close()
+                    return
+                time.sleep(0.05)
+
+    def _release_file(self) -> None:
+        fh, self._fh = self._fh, None
+        if fh is None:
+            return
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        except OSError:
+            pass
+        finally:
+            fh.close()
+
+    def __enter__(self):
+        self._local.acquire()
+        self._depth += 1
+        if self._depth == 1:
+            self._acquire_file()
+        return self
+
+    def __exit__(self, *exc):
+        self._depth -= 1
+        if self._depth == 0:
+            self._release_file()
+        self._local.release()
+
+
+_locks: dict[Path, _FileLock] = {}
+_locks_guard = threading.Lock()
+
+
+def _lock_for(path: Path) -> _FileLock:
+    with _locks_guard:
+        return _locks.setdefault(path, _FileLock(path))
+
+
+def _replace(src: Path, dst: Path) -> None:
+    """os.replace, retried: on Windows it fails (WinError 5/32) while another process
+    (antivirus, indexer, the other half of the app) has the file open for a moment."""
+    for i in range(20):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if i == 19:
+                raise
+            time.sleep(0.05 * (i + 1))
+
+
 class Store:
     def __init__(self):
         self.catalog = json.loads((data_dir() / "verses.json").read_text(encoding="utf-8"))
         self.path = state_dir() / "state.json"
+        self.lock = _lock_for(self.path.with_suffix(".lock"))
 
     def mtime(self) -> float:
         return self.path.stat().st_mtime if self.path.exists() else 0.0
 
     def load(self) -> dict:
+        with self.lock:
+            return self._load()
+
+    def _load(self) -> dict:
         if not self.path.exists():
             user = merge.UserState()
             merge.mark_seen(self.catalog, user)  # first run: nothing counts as "new"
@@ -63,9 +162,19 @@ class Store:
         return st
 
     def save(self, st: dict) -> None:
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
-        os.replace(tmp, self.path)
+        with self.lock:
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+            _replace(tmp, self.path)
+
+    @contextlib.contextmanager
+    def edit(self):
+        """Read-modify-write under the cross-process lock: `with store.edit() as st: ...`.
+        Saved on a normal exit, not saved if the block raises."""
+        with self.lock:
+            st = self._load()
+            yield st
+            self.save(st)
 
     @staticmethod
     def user(st: dict) -> merge.UserState:

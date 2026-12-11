@@ -16,16 +16,20 @@ import io.github.ahmedkirak.rasayel.core.Schedule
 import io.github.ahmedkirak.rasayel.core.VerseRef
 import java.time.LocalDateTime
 import java.time.ZoneId
+import android.util.Log
 
 object Alarms {
-    private const val WINDOW_MS = 10 * 60 * 1000L
+    private const val TAG = "Rasayel"
 
     private fun pending(ctx: Context): PendingIntent = PendingIntent.getBroadcast(
         ctx, 1, Intent(ctx, AlarmReceiver::class.java),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    /** Book exactly one alarm: the next notification time. Inexact (10-minute window), no special permission. */
+    /**
+     * Book exactly one alarm: the next notification time. Exact if the user allowed it, else
+     * inexact but still allowed to fire in Doze (Android may run it somewhat late).
+     */
     fun scheduleNext(ctx: Context, st: AppState = Store(ctx).load()): LocalDateTime? {
         val am = ctx.getSystemService(AlarmManager::class.java)
         if (!st.active) { // switched off: no alarm at all
@@ -33,37 +37,77 @@ object Alarms {
             return null
         }
         val next = Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire)
-        val ms = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        if (canExact(ctx)) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending(ctx))
-        } else {
-            am.setWindow(AlarmManager.RTC_WAKEUP, ms, WINDOW_MS, pending(ctx))
-        }
+        book(ctx, next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
         return next
+    }
+
+    private fun book(ctx: Context, ms: Long) {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        if (canExact(ctx)) {
+            try {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending(ctx))
+                return
+            } catch (e: SecurityException) { // permission taken back in between
+                Log.w(TAG, "exact alarm refused, booking inexact", e)
+            }
+        }
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pending(ctx))
+    }
+
+    /**
+     * Last resort after an error: book the next alarm anyway, so one bad moment can't stop
+     * the messages for good. Falls back to "in an hour" if even the schedule can't be worked out.
+     */
+    fun scheduleNextSafely(ctx: Context, st: AppState?): LocalDateTime? {
+        try {
+            return scheduleNext(ctx, st ?: Store(ctx).load())
+        } catch (t: Throwable) {
+            Log.e(TAG, "scheduleNext failed, booking a fallback alarm", t)
+        }
+        runCatching { book(ctx, System.currentTimeMillis() + 60 * 60 * 1000L) }
+            .onFailure { Log.e(TAG, "fallback alarm failed", it) }
+        return null
     }
 
     /** Exact alarms need the user's OK on Android 12+ ("Alarms & reminders"). Without it: ±10 min. */
     fun canExact(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < 31 || ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
+    /** What happened to one verse: a line for the log, and whether to keep it for next time. */
+    data class Delivery(val line: String, val requeue: Boolean = false)
+
     /** Show one verse the way the user chose: a pop-up if the phone is in use and allowed, else a notification. */
-    fun deliver(ctx: Context, st: AppState, id: String): String {
+    fun deliver(ctx: Context, st: AppState, id: String): Delivery {
         if (st.display == "popup") {
             val why = when {
                 !Popup.allowed(ctx) -> "مفيش إذن Pop-up"
                 !Popup.canShow(ctx) -> "الموبايل مقفول"
-                Popup.show(ctx, id, st.theme, st.popupSeconds) -> return "Pop-up"
+                Popup.show(ctx, id, st.theme, st.popupSeconds) -> return Delivery("Pop-up")
                 else -> "الـ Pop-up فشل"
             }
-            if (!st.popupFallback) {
-                st.bag.add(0, id) // not shown: keep it for next time
-                return "اتخطّت ($why)"
-            }
+            if (!st.popupFallback) return Delivery("اتخطّت ($why)", requeue = true) // not shown: keep it for next time
             Notifier.showVerse(ctx, id)
-            return "نوتفكيشن ($why)"
+            return Delivery("نوتفكيشن ($why)")
         }
         Notifier.showVerse(ctx, id)
-        return if (Notifier.enabled(ctx)) "نوتفكيشن" else "اتمنعت: النوتفكيشن مقفولة للأبلكيشن"
+        return Delivery(if (Notifier.enabled(ctx)) "نوتفكيشن" else "اتمنعت: النوتفكيشن مقفولة للأبلكيشن")
+    }
+
+    /**
+     * Pick, show and log one verse. The pick and the log are each one short read-modify-write
+     * under the state lock; the showing (up to a few seconds) happens outside it, so the
+     * screen can still save. Only alarm-owned fields (bag, last verse/fire, log) are written.
+     */
+    fun fireOne(ctx: Context, store: Store, prefix: String = "", setLastFire: Boolean = true): AppState {
+        var id: String? = null
+        val picked = store.update { st -> id = store.pickNext(st) }
+        val res = id?.let { deliver(ctx, picked, it) }
+        return store.update { st ->
+            val vid = id
+            if (vid != null && res!!.requeue) st.bag.add(0, vid)
+            log(st, if (vid == null) "${prefix}مفيش آيات شغالة" else "$prefix${res!!.line} · $vid")
+            if (setLastFire) st.lastFire = LocalDateTime.now()
+        }
     }
 
     /** Short history shown in Settings, so a missed message can be explained. */
@@ -131,22 +175,28 @@ object Notifier {
     }
 }
 
-/** Fires on the booked alarm: show a verse, then book the next one. */
+/** Fires on the booked alarm: show a verse, then book the next one. Never crashes, always books again. */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val res = goAsync()
         Thread {
             try {
                 val store = Store(ctx)
-                val st = store.load()
-                if (!st.active) return@Thread // a stale alarm after switching off
-                val id = store.pickNext(st)
-                Alarms.log(st, if (id == null) "مفيش آيات شغالة" else "${Alarms.deliver(ctx, st, id)} · $id")
-                st.lastFire = LocalDateTime.now()
-                Alarms.scheduleNext(ctx, st)?.let { next ->
-                    Alarms.log(st, "الجاية %02d:%02d %s".format(next.hour, next.minute, if (Alarms.canExact(ctx)) "(بالظبط)" else "(ممكن تتأخر لحد 10 د)"))
+                if (!store.load().active) {
+                    Alarms.scheduleNextSafely(ctx, null) // a stale alarm after switching off: cancels it
+                    return@Thread
                 }
-                store.save(st)
+                Alarms.fireOne(ctx, store)
+                store.update { st -> // re-read: the user may have changed settings or switched off meanwhile
+                    Alarms.scheduleNext(ctx, st)?.let { next ->
+                        Alarms.log(st, "الجاية %02d:%02d %s".format(next.hour, next.minute,
+                            if (Alarms.canExact(ctx)) "(بالظبط)" else "(تقريبًا، أندرويد ممكن يأخّرها)"))
+                    }
+                }
+            } catch (t: Throwable) {
+                Log.e("Rasayel", "alarm failed", t)
+                runCatching { Store(ctx).update { Alarms.log(it, "خطأ: ${t.javaClass.simpleName}") } }
+                Alarms.scheduleNextSafely(ctx, null)
             } finally {
                 res.finish()
             }
@@ -156,20 +206,35 @@ class AlarmReceiver : BroadcastReceiver() {
 
 /** Reboot, app update, clock or timezone change: alarms are gone or stale, book again. */
 class RescheduleReceiver : BroadcastReceiver() {
+    private val actions = setOf(
+        Intent.ACTION_BOOT_COMPLETED,
+        Intent.ACTION_MY_PACKAGE_REPLACED,
+        Intent.ACTION_TIME_CHANGED,
+        Intent.ACTION_TIMEZONE_CHANGED,
+        "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED", // API 31 constant
+    )
+
     override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action !in actions) return
         val res = goAsync()
         Thread {
+            var st: AppState? = null
             try {
                 val store = Store(ctx)
-                val st = store.load()
+                st = store.load()
                 if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
                     // New verses that came with this update: they're already on; just tell the user once.
                     val fresh = Merge.new(store.catalog, st.user)
                     Notifier.showNewVerses(ctx, fresh.size)
                 }
-                Alarms.scheduleNext(ctx, st)
+            } catch (t: Throwable) {
+                Log.e("Rasayel", "reschedule failed", t)
             } finally {
-                res.finish()
+                try {
+                    Alarms.scheduleNextSafely(ctx, st)
+                } finally {
+                    res.finish()
+                }
             }
         }.start()
     }

@@ -21,6 +21,15 @@ def test_ids_roundtrip():
             parse(bad)
 
 
+def test_id_vectors():
+    v = json.loads((DATA / "merge_tests.json").read_text(encoding="utf-8"))["ids"]
+    for vid, canon in v["valid"].items():
+        assert parse(vid).to_id() == canon
+    for bad in v["invalid"]:
+        with pytest.raises(ValueError):
+            parse(bad)
+
+
 def test_rng_vectors():
     v = json.loads((DATA / "schedule_tests.json").read_text())
     r = Mulberry32(v["rng_seed"])

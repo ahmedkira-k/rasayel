@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-_ID = re.compile(r"^(\d{1,3}):(\d{1,3})(?:-(\d{1,3})|#(\d{1,3})-(\d{1,3}))?$")
+_ID = re.compile(r"^([0-9]{1,3}):([0-9]{1,3})(?:-([0-9]{1,3})|#([0-9]{1,3})-([0-9]{1,3}))?$")  # ASCII digits only
 
 
 @dataclass(frozen=True)

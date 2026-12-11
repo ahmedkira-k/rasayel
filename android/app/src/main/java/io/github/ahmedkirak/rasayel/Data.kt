@@ -36,6 +36,17 @@ class Quran private constructor(
         return "${surahs[ref.surah - 1].name} · $nums"
     }
 
+    /** Same rule as the Python app: the id points at real ayat (and real words) of the Tanzil text. */
+    fun isValid(ref: VerseRef): Boolean {
+        if (ref.surah !in 1..surahs.size) return false
+        val n = surahs[ref.surah - 1].ayat
+        if (!(1 <= ref.start && ref.start <= ref.end && ref.end <= n)) return false
+        if (ref.isPartial) return ref.wordTo!! <= words(ref.surah, ref.start).size
+        return true
+    }
+
+    fun isValid(id: String): Boolean = runCatching { isValid(VerseRef.parse(id)) }.getOrDefault(false)
+
     fun search(q: String, limit: Int = 50): List<Pair<Int, Int>> {
         val n = Arabic.normalize(q)
         if (n.length < 2) return emptyList()
@@ -94,24 +105,51 @@ data class AppState(
     var theme: String = "system",         // system | light | dark
     var popupFallback: Boolean = true,
     var popupSeconds: Int = 10,
-    var active: Boolean = true,           // master on/off for all messages           // how long the pop-up stays (2..20)    // pop-up can't show (locked/off): send a notification instead?
+    var active: Boolean = true,           // master on/off for all messages
     val log: MutableList<String> = mutableListOf(),
 )
+
+/**
+ * One lock for state.json in the whole process. The screen and the alarm receivers each make
+ * their own Store, so a per-instance lock would not stop them overwriting each other.
+ */
+object StateLock
 
 class Store(private val ctx: Context) {
     private val file get() = File(ctx.filesDir, "state.json")
     val catalog: Catalog by lazy { loadCatalog(ctx) }
 
-    @Synchronized
-    fun load(): AppState {
-        if (!file.exists()) {
-            // First run: everything shipped counts as already seen, no "new verses" banner.
-            val st = AppState()
-            Merge.markSeen(catalog, st.user)
-            save(st)
-            return st
+    fun load(): AppState = synchronized(StateLock) {
+        if (!file.exists()) return fresh()
+        try {
+            parse(file.readText())
+        } catch (e: Exception) {
+            // A broken file must not stop the app or the alarms: keep it aside and start over.
+            android.util.Log.e("Rasayel", "state.json unreadable, starting fresh", e)
+            runCatching { file.copyTo(File(ctx.filesDir, "state.json.bad"), overwrite = true) }
+            file.delete()
+            fresh()
         }
-        val o = JSONObject(file.readText())
+    }
+
+    /** First run: everything shipped counts as already seen, no "new verses" banner. */
+    private fun fresh(): AppState {
+        val st = AppState()
+        Merge.markSeen(catalog, st.user)
+        save(st)
+        return st
+    }
+
+    /** Read, change, write, all under the one lock, so nobody's change is lost in between. */
+    fun update(block: (AppState) -> Unit): AppState = synchronized(StateLock) {
+        val st = load()
+        block(st)
+        save(st)
+        st
+    }
+
+    private fun parse(text: String): AppState {
+        val o = JSONObject(text)
         val u = o.optJSONObject("user") ?: JSONObject()
         val s = o.optJSONObject("settings") ?: JSONObject()
         val d = ScheduleSettings()
@@ -145,8 +183,7 @@ class Store(private val ctx: Context) {
         )
     }
 
-    @Synchronized
-    fun save(st: AppState) {
+    fun save(st: AppState): Unit = synchronized(StateLock) {
         val s = st.settings
         val o = JSONObject()
             .put("user", JSONObject()
@@ -175,29 +212,44 @@ class Store(private val ctx: Context) {
             .put("log", JSONArray(st.log))
         val tmp = File(ctx.filesDir, "state.json.tmp")
         tmp.writeText(o.toString(1))
-        tmp.renameTo(file)
+        if (!tmp.renameTo(file)) { // shouldn't happen on Android; don't lose the write if it does
+            file.writeText(tmp.readText())
+            tmp.delete()
+        }
     }
 
     /**
      * Save from the screen: the UI owns the user's choices and settings, but the alarm
      * owns last-fire / bag / log, which may have changed on disk while the app was open.
+     * Those are taken from disk (into [st] too, so the screen shows them).
      */
-    @Synchronized
     fun saveFromUi(st: AppState) {
-        if (file.exists()) {
-            val disk = load()
+        update { disk ->
             st.lastFire = disk.lastFire
             st.lastVerse = disk.lastVerse
             st.bag.clear(); st.bag.addAll(disk.bag)
             st.log.clear(); st.log.addAll(disk.log)
+            disk.user.seenCatalogVersion = st.user.seenCatalogVersion
+            disk.user.disabledDefaults.apply { clear(); addAll(st.user.disabledDefaults) }
+            disk.user.custom.apply { clear(); addAll(st.user.custom) }
+            disk.settings = st.settings
+            disk.display = st.display
+            disk.theme = st.theme
+            disk.popupFallback = st.popupFallback
+            disk.popupSeconds = st.popupSeconds
+            disk.active = st.active
         }
-        save(st)
+    }
+
+    /** Active verses whose ids point at real text: one bad id must not break delivery. */
+    fun active(st: AppState): List<String> {
+        val q = Quran.get(ctx)
+        return Merge.active(catalog, st.user).filter { q.isValid(it) }
     }
 
     /** Next verse from a shuffle bag: every active verse once before any repeats. */
-    @Synchronized
     fun pickNext(st: AppState): String? {
-        val active = Merge.active(catalog, st.user)
+        val active = active(st)
         if (active.isEmpty()) return null
         st.bag.retainAll(active.toSet())
         if (st.bag.isEmpty()) {

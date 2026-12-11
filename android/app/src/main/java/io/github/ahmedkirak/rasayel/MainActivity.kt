@@ -212,7 +212,7 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
     // the alarm may have fired while we were away: pick up its last-fire / log
     LaunchedEffect(resumeTick) {
         while (true) { // also refresh every few seconds while the app is open
-            val disk = store.load()
+            val disk = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.load() }
             if (disk.lastFire != st.lastFire || disk.log != st.log) {
                 st.lastFire = disk.lastFire
                 st.log.clear(); st.log.addAll(disk.log)
@@ -252,16 +252,14 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
                 ) { s ->
                     when (s) {
                         Screen.Home -> HomeScreen(
-                            quran, st, tick, Merge.active(cat, st.user), fresh,
+                            quran, st, tick, store.active(st), fresh,
                             onRemove = { id -> Merge.remove(cat, st.user, id); commit() },
                             onUndo = { id -> Merge.add(cat, st.user, id); commit() },
                             onToggle = { on ->
                                 st.active = on
                                 commit()
                                 if (on) { // count the interval from now, not from before it was off
-                                    val d = store.load()
-                                    d.lastFire = LocalDateTime.now()
-                                    store.save(d)
+                                    val d = store.update { it.lastFire = LocalDateTime.now() }
                                     st.lastFire = d.lastFire
                                     Alarms.scheduleNext(ctx, d)
                                     rev++
@@ -279,9 +277,7 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
                             onRestore = { Merge.restoreDefaults(st.user); commit() },
                             onTest = {
                                 store.saveFromUi(st)
-                                val d = store.load()
-                                store.pickNext(d)?.let { Alarms.log(d, "تجربة: ${Alarms.deliver(ctx, d, it)} · $it") }
-                                store.save(d)
+                                val d = Alarms.fireOne(ctx, store, prefix = "تجربة: ", setLastFire = false)
                                 st.log.clear(); st.log.addAll(d.log); rev++
                             },
                         )
@@ -862,7 +858,7 @@ private fun SettingsScreen(
                 }
                 if (!exactOk) {
                     Spacer(Modifier.height(10.dp))
-                    PermissionRow("المواعيد ممكن تتأخر لحد 10 دقايق", "اسمح بـ «المنبّهات والتذكيرات» عشان توصل في معادها بالظبط (مهم لـ «كل دقيقة»).") {
+                    PermissionRow("المواعيد ممكن تتأخر شوية", "اسمح بـ «المنبّهات والتذكيرات» عشان توصل في معادها بالظبط (مهم لـ «كل دقيقة»).") {
                         if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
                             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")),
                         )
@@ -1024,7 +1020,7 @@ private fun OptionCard(title: String, desc: String, icon: ImageVector, selected:
 @Composable
 private fun ExactWarning() {
     val ctx = LocalContext.current
-    PermissionRow("الرسايل مش هتيجي كل دقيقة بالظبط", "أندرويد بيأخرها لحد 10 دقايق إلا لو سمحت بـ «المنبّهات والتذكيرات».") {
+    PermissionRow("الرسايل مش هتيجي كل دقيقة بالظبط", "أندرويد ممكن يأخّرها إلا لو سمحت بـ «المنبّهات والتذكيرات».") {
         if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")),
         )

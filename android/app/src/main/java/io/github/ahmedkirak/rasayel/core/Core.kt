@@ -25,7 +25,7 @@ data class VerseRef(
     }
 
     companion object {
-        private val RX = Regex("""^(\d{1,3}):(\d{1,3})(?:-(\d{1,3})|#(\d{1,3})-(\d{1,3}))?$""")
+        private val RX = Regex("""^([0-9]{1,3}):([0-9]{1,3})(?:-([0-9]{1,3})|#([0-9]{1,3})-([0-9]{1,3}))?$""") // ASCII digits only
 
         fun parse(id: String): VerseRef {
             val m = RX.matchEntire(id.trim()) ?: throw IllegalArgumentException("bad verse id: $id")
@@ -183,7 +183,9 @@ object Schedule {
         }
         val step = maxOf(1, s.intervalMinutes).toLong()
         var t = if (lastFire == null) now.plusMinutes(step) else {
-            val c = lastFire.withSecond(0).withNano(0).plusMinutes(step)
+            var lf = lastFire.withSecond(0).withNano(0)
+            if (lf.isAfter(now)) lf = now // clock was moved back: count from now, not from "the future"
+            val c = lf.plusMinutes(step)
             if (!c.isAfter(now)) now.plusMinutes(1) else c
         }
         if (s.quietEnabled) {
