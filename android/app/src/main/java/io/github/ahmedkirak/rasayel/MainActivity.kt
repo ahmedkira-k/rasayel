@@ -792,7 +792,8 @@ private fun SettingsScreen(
                         Muted("كل قد إيه؟")
                         Spacer(Modifier.height(8.dp))
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(1 to "دقيقة (تجربة)", 5 to "5 دقايق", 15 to "ربع ساعة", 30 to "نص ساعة", 60 to "ساعة",
+                            // "every minute" is a developer test, debug builds only
+                            (if (BuildConfig.DEBUG) listOf(1 to "دقيقة (تجربة)") else emptyList()) + listOf(5 to "5 دقايق", 15 to "ربع ساعة", 30 to "نص ساعة", 60 to "ساعة",
                                 120 to "ساعتين", 180 to "3 ساعات", 240 to "4 ساعات", 360 to "6 ساعات", 720 to "12 ساعة").forEach { (m, l) ->
                                 FilterChip(
                                     selected = s.intervalMinutes == m, onClick = { set { it.copy(intervalMinutes = m) } },
@@ -972,7 +973,8 @@ private fun SettingsScreen(
                 }
             }
 
-            if (st.log.isNotEmpty()) SectionCard("آخر اللي حصل") {
+            // the delivery log is for the developer: debug builds only
+            if (BuildConfig.DEBUG && st.log.isNotEmpty()) SectionCard("آخر اللي حصل") {
                 st.log.take(12).forEach { line ->
                     Text(line, fontSize = 12.sp, lineHeight = 18.sp, color = x.muted,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
