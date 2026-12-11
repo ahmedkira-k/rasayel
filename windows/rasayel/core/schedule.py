@@ -109,7 +109,10 @@ def next_fire(now: datetime, settings: dict, last_fire: datetime | None) -> date
     if last_fire is None:
         t = now + step
     else:
-        t = last_fire.replace(second=0, microsecond=0) + step
+        lf = last_fire.replace(second=0, microsecond=0)
+        if lf > now:  # clock was moved back: count from now, not from "the future"
+            lf = now
+        t = lf + step
         if t <= now:  # missed while asleep/off: fire once soon, not a burst
             t = now + timedelta(minutes=1)
     if settings.get("quiet_enabled", True):

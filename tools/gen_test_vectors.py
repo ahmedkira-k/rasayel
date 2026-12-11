@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "windows"))
 
 from rasayel.core import merge  # noqa: E402
+from rasayel.core.ids import parse  # noqa: E402
 from rasayel.core.schedule import Mulberry32, next_fire  # noqa: E402
 
 F = "%Y-%m-%dT%H:%M"
@@ -32,7 +33,8 @@ def sched_cases():
         {"mode": "random", "random_start": "10:00", "random_end": "11:00", "random_count": 30, "random_min_gap": 45},
     ]
     nows = ["2026-12-09T10:18", "2026-12-09T22:30", "2026-12-31T23:59", "2027-02-28T06:59", "2026-12-10T00:30"]
-    lasts = [None, "2026-12-09T09:00", "2026-12-08T20:00", "2026-12-09T22:00"]
+    # the last two are after some of the "nows": the clock was moved back since the last message
+    lasts = [None, "2026-12-09T09:00", "2026-12-08T20:00", "2026-12-09T22:00", "2026-12-11T09:00"]
     for s in S:
         for n in nows:
             for l in (lasts if s["mode"] == "interval" else [None]):
@@ -73,12 +75,19 @@ def rng_cases():
     return [r.next_u32() for _ in range(8)]
 
 
+def id_cases():
+    """Ids both apps must accept or refuse the same way (non-ASCII digits are refused)."""
+    valid = ["94:6", "65:2-3", "2:286#1-9", " 13:28 "]
+    return {"valid": {v: parse(v).to_id() for v in valid},
+            "invalid": ["٩٤:٦", "94:٦", "94:6-6", "94:6-5", "2:286#0-3", "2:286#5-4", "1234:1", "94", ""]}
+
+
 def main():
     cat = {"catalog_version": 3, "verses": [
         {"id": "94:5-6", "added_in": 1}, {"id": "13:28", "added_in": 1},
         {"id": "2:286#1-9", "added_in": 2}, {"id": "39:53", "added_in": 3}]}
     (ROOT / "data/merge_tests.json").write_text(json.dumps(
-        {"catalog": cat, "cases": list(merge_cases())}, ensure_ascii=False, indent=1) + "\n")
+        {"catalog": cat, "cases": list(merge_cases()), "ids": id_cases()}, ensure_ascii=False, indent=1) + "\n")
     (ROOT / "data/schedule_tests.json").write_text(json.dumps(
         {"rng_seed": 20261209, "rng_first": rng_cases(), "cases": list(sched_cases())}, indent=1) + "\n")
     print("written")
