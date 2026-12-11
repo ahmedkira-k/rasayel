@@ -1,5 +1,7 @@
 name: release
-# Push a tag like v1.0.0 -> signed APK + Windows zip on a GitHub Release.
+# Push a tag like v1.0.0 -> signed APK + AAB + Windows zip on a GitHub Release.
+# A tag with a dash (v0.9.0-test) builds the same signed files as workflow
+# artifacts only, for trying on a device: no GitHub Release is created.
 on:
   push:
     tags: ["v*"]
@@ -70,6 +72,7 @@ jobs:
 
   publish:
     needs: [android, windows]
+    if: ${{ !contains(github.ref_name, '-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
