@@ -30,6 +30,21 @@ jobs:
           gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease 2>&1 | tee ../android.log
           cp app/build/outputs/apk/debug/app-debug.apk ../rasayel-preview.apk
           ls -la app/build/outputs/apk/release/ | tee -a ../android.log
+      - name: Check the release key works (once the secret is set)
+        if: github.event_name != 'pull_request'
+        working-directory: android
+        env:
+          RELEASE_PASSPHRASE: ${{ secrets.RELEASE_PASSPHRASE }}
+          APP_VERSION: "0.0.${{ github.run_number }}"
+          KEY_ALIAS: rasayel
+        run: |
+          if [ -z "$RELEASE_PASSPHRASE" ]; then echo "release key: secret not set yet" | tee -a ../android.log; exit 0; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in release.keystore.enc -out "$RUNNER_TEMP/r.keystore" -pass env:RELEASE_PASSPHRASE
+          KEYSTORE_FILE="$RUNNER_TEMP/r.keystore" KEYSTORE_PASSWORD="$RELEASE_PASSPHRASE" KEY_PASSWORD="$RELEASE_PASSPHRASE" \
+            gradle --no-daemon -q assembleRelease
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -i "SHA-256" | tee -a ../android.log
+          echo "release key: OK" | tee -a ../android.log
+          rm -f "$RUNNER_TEMP/r.keystore"
       - uses: actions/upload-artifact@v4
         with: { name: rasayel-android-debug, path: rasayel-preview.apk }
       - name: Publish to the "preview" release

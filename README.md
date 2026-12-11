@@ -50,7 +50,9 @@ pyw -m rasayel
 ### الـ Release
 
 `git tag v1.0.0 && git push --tags` ← APK موقّع + zip للويندوز على صفحة Releases.
-محتاج secrets: `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+
+مفتاح التوقيع متشفّر في `android/release.keystore.enc` (AES-256)، وبيتفتح في الـ CI بـ secret واحد: `RELEASE_PASSPHRASE`.
+بصمة الشهادة (SHA-256): `C2:F2:A6:75:C6:C7:13:CD:B5:5B:8F:E3:52:85:0B:AF:5D:E7:1D:BC:67:7E:74:F7:E8:CF:BE:C4:41:5C:4D:BE`
 
 ## المصادر
 

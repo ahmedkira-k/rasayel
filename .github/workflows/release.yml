@@ -17,21 +17,23 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
-      - name: Release key from secrets
-        env: { KEYSTORE_B64: "${{ secrets.KEYSTORE_B64 }}" }
+      - name: Release key (encrypted in the repo, opened with one secret)
+        env: { RELEASE_PASSPHRASE: "${{ secrets.RELEASE_PASSPHRASE }}" }
         run: |
-          if [ -z "$KEYSTORE_B64" ]; then echo "::error::KEYSTORE_B64 secret is missing"; exit 1; fi
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          if [ -z "$RELEASE_PASSPHRASE" ]; then echo "::error::RELEASE_PASSPHRASE secret is missing"; exit 1; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/release.keystore.enc \
+            -out "$RUNNER_TEMP/release.keystore" -pass env:RELEASE_PASSPHRASE
       - name: Build signed APK
         working-directory: android
         env:
           APP_VERSION: ${{ github.ref_name }}
           KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_PASSPHRASE }}
+          KEY_ALIAS: rasayel
+          KEY_PASSWORD: ${{ secrets.RELEASE_PASSPHRASE }}
         run: |
           gradle --no-daemon testReleaseUnitTest assembleRelease
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk | head -3
           cp app/build/outputs/apk/release/app-release.apk ../rasayel-${{ github.ref_name }}.apk
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: "rasayel-*.apk" }
