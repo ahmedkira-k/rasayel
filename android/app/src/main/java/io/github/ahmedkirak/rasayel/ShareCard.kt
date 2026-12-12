@@ -103,25 +103,31 @@ object ShareCard {
         val pad = 44 * u
         val width = (w - 2 * pad).toInt()
 
-        // Verse: start at the design size and shrink until it fits in the middle of the card.
+        val lp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif; color = lk.label; textSize = 22 * u }
+        val lab = layout("﴿ $label ﴾", lp, width)
+        val orn = if (style == Style.PAPER) layout("۞", TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = quran; color = lk.label; textSize = 30 * u
+        }, width) else null
+        val gap = 14 * u
+
+        // The free space: below the top margin, above the app name at the bottom.
+        val top = 40 * u
+        val bottom = h - 80 * u
+        val room = bottom - top - (orn?.height?.plus(gap) ?: 0f) - gap - lab.height
+
+        // Verse: start at the design size and shrink until it fits (the longest ayah, 2:282, needs ~10).
         val vp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = quran; color = lk.verse }
         var size = 38 * u
         var verse: StaticLayout
         while (true) {
             vp.textSize = size
             verse = layout(text, vp, width)
-            if (verse.height <= h * 0.58f || size <= 14 * u) break
-            size *= 0.92f
+            if (verse.height <= room || size <= 6 * u) break
+            size *= 0.94f
         }
-        val lp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif; color = lk.label; textSize = 22 * u }
-        val lab = layout("﴿ $label ﴾", lp, width)
-        val orn = if (style == Style.PAPER) layout("۞", TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = quran; color = lk.label; textSize = 30 * u
-        }, width) else null
 
-        val gap = 14 * u
         val total = (orn?.height?.plus(gap) ?: 0f) + verse.height + gap + lab.height
-        var y = (h - total) / 2f - 16 * u // a little above centre: the name sits below
+        var y = top + (bottom - top - total) / 2f
         for (l in listOfNotNull(orn, verse, lab)) {
             c.save(); c.translate(pad, y); l.draw(c); c.restore()
             y += l.height + gap
