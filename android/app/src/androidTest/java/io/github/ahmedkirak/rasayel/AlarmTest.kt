@@ -75,7 +75,7 @@ class AlarmTest {
     @Test fun tcA10_alarmReceiverShowsAVerseAndBooksTheNext() {
         fireReceiver()
         assertTrue("no notification", Env.waitUntil { Env.verseNotification() != null })
-        assertTrue(Env.waitUntil { Env.state().log.firstOrNull()?.startsWith("الجاية") == true })
+        assertTrue(Env.waitUntil { Env.state().log.firstOrNull()?.msg?.startsWith("الجاية") == true })
         val st = Env.state()
         assertNotNull(st.lastFire)
         assertTrue(Env.waitUntil(3000) { Env.hasAlarm() })
@@ -110,7 +110,7 @@ class AlarmTest {
         val st = Env.state()
         assertEquals(lf, st.lastFire)       // the schedule didn't move
         assertEquals("93:3", st.lastVerse)  // no new verse was picked
-        assertTrue(st.log.any { it == "Pop-up (بعد ما الموبايل اتفتح) · $id" })
+        assertTrue(st.log.any { it.msg == "Pop-up (بعد ما الموبايل اتفتح) · $id" })
         Env.waitPopupGone()
     }
 
@@ -121,7 +121,7 @@ class AlarmTest {
         }
         Env.screenOff()
         fireReceiver()
-        assertTrue(Env.waitUntil { Env.state().log.firstOrNull()?.startsWith("الجاية") == true })
+        assertTrue(Env.waitUntil { Env.state().log.firstOrNull()?.msg?.startsWith("الجاية") == true })
         assertEquals(id, Env.state().pendingPopup) // still waiting
         assertTrue(Env.hasAlarm())
     }
@@ -134,7 +134,7 @@ class AlarmTest {
         }
         assertTrue(Schedule.isDue(Env.now(), st0.settings, st0.lastFire))
         fireReceiver()
-        assertTrue(Env.waitUntil { Env.state().log.firstOrNull()?.startsWith("الجاية") == true })
+        assertTrue(Env.waitUntil { Env.state().log.firstOrNull()?.msg?.startsWith("الجاية") == true })
         val st = Env.state()
         assertNull(st.pendingPopup)
         assertTrue("a new message should have gone out", st.lastFire!!.isAfter(Env.now().minusMinutes(1)))

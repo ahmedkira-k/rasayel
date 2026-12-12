@@ -103,12 +103,18 @@ object Env {
     fun waitPopupGone() = Thread.sleep(2_800)
 }
 
+/** A log line without its "HH:MM:SS  " time prefix. */
+val String.msg: String get() = substringAfter("  ")
+
 /** Put first in a rule chain: resets the app before the activity (if any) starts. */
 class ResetRule : TestRule {
     override fun apply(base: Statement, description: Description) = object : Statement() {
         override fun evaluate() {
             Env.reset()
-            try { base.evaluate() } finally { runCatching { Env.screenOn() } }
+            // one stuck test must fail on its own, not hang the whole run
+            val limited = org.junit.internal.runners.statements.FailOnTimeout.builder()
+                .withTimeout(4, java.util.concurrent.TimeUnit.MINUTES).build(base)
+            try { limited.evaluate() } finally { runCatching { Env.screenOn() } }
         }
     }
 }

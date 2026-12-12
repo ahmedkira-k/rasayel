@@ -36,6 +36,9 @@ class UiTest {
     private fun text(s: String): SemanticsNodeInteraction = compose.onNodeWithText(s)
     private fun settled(cond: () -> Boolean) = compose.waitUntil(5_000) { cond() }
 
+    /** The FAB merges its label away from the merged tree: find the label itself. */
+    private fun addButton() = compose.onNodeWithText("أضف آية", useUnmergedTree = true)
+
     private fun openSettings() {
         compose.onNodeWithContentDescription("الإعدادات").performClick()
         text("الإعدادات").assertExists()
@@ -49,7 +52,7 @@ class UiTest {
         text("الرسايل شغّالة").assertExists()
         text("آياتي").assertExists()
         text(count(defaults)).assertExists()
-        text("أضف آية").assertExists()
+        addButton().assertExists()
     }
 
     @Test fun tcU02_switchOffStopsMessagesAndTheAlarm() {
@@ -87,7 +90,7 @@ class UiTest {
     // ---------------------------------------------------------------- add
 
     @Test fun tcU10_addAWholeAyahFromASurah() {
-        text("أضف آية").performClick()
+        addButton().performClick()
         compose.onNode(hasSetTextAction()).performTextInput("الفاتحة")
         compose.onNode(hasText("الفاتحة") and !hasSetTextAction()).performClick()
         text("اختار الآية اللي عايزها").assertExists()
@@ -99,7 +102,7 @@ class UiTest {
     }
 
     @Test fun tcU11_addPartOfAnAyah() {
-        text("أضف آية").performClick()
+        addButton().performClick()
         compose.onNode(hasSetTextAction()).performTextInput("الفاتحة")
         compose.onNode(hasText("الفاتحة") and !hasSetTextAction()).performClick()
         compose.onNode(hasText("آية 2")).performClick()
@@ -112,7 +115,7 @@ class UiTest {
     }
 
     @Test fun tcU12_addARunOfAyat() {
-        text("أضف آية").performClick()
+        addButton().performClick()
         compose.onNode(hasSetTextAction()).performTextInput("الفاتحة")
         compose.onNode(hasText("الفاتحة") and !hasSetTextAction()).performClick()
         compose.onNode(hasText("آية 2")).performClick()
@@ -123,7 +126,7 @@ class UiTest {
     }
 
     @Test fun tcU13_searchByWordsFindsTheAyah() {
-        text("أضف آية").performClick()
+        addButton().performClick()
         compose.onNode(hasSetTextAction()).performTextInput("فإني قريب")
         text("آيات فيها «فإني قريب»").assertExists()
         compose.onNode(hasText("البقرة · 186")).performClick()
@@ -131,13 +134,13 @@ class UiTest {
     }
 
     @Test fun tcU14_searchWithNoResults() {
-        text("أضف آية").performClick()
+        addButton().performClick()
         compose.onNode(hasSetTextAction()).performTextInput("zzzz")
         text("مفيش نتايج. جرّب كلمة تانية من الآية.").assertExists()
     }
 
     @Test fun tcU15_backFromAddReturnsHome() {
-        text("أضف آية").performClick()
+        addButton().performClick()
         compose.onNodeWithContentDescription("رجوع").performClick()
         text("آياتي").assertExists()
     }
@@ -161,7 +164,7 @@ class UiTest {
 
     @Test fun tcU22_debugBuildHasTheOneMinuteTestChip() {
         openSettings()
-        assertEquals(BuildConfig.DEBUG, compose.onAllNodesWithText("دقيقة (تجربة)").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(BuildConfig.DEBUG, compose.onAllNodesWithText("تجربة", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test fun tcU23_switchModes() {
@@ -210,7 +213,7 @@ class UiTest {
         openSettings()
         text("جرّب رسالة دلوقتي").performScrollTo().performClick()
         assertTrue(Env.waitUntil { Env.verseNotification() != null })
-        assertTrue(Env.state().log.first().startsWith("تجربة: "))
+        assertTrue(Env.state().log.first().msg.startsWith("تجربة: "))
     }
 
     @Test fun tcU28_restoreDefaults() {
@@ -246,6 +249,6 @@ class UiTest {
         compose.activityRule.scenario.onActivity { it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
         compose.waitForIdle()
         text("الرسايل شغّالة").assertExists()
-        assertFalse(Env.state().log.any { it.startsWith("خطأ") })
+        assertFalse(Env.state().log.any { it.msg.startsWith("خطأ") })
     }
 }

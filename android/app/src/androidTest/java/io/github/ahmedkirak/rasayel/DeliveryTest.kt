@@ -30,7 +30,7 @@ class DeliveryTest {
         if (!quiet) it.settings = it.settings.copy(quietEnabled = false)
     }
 
-    private fun lastLog() = Env.state().log.first()
+    private fun lastLog() = Env.state().log.first().msg
 
     // ---------------------------------------------------------------- notification mode
 
@@ -53,7 +53,7 @@ class DeliveryTest {
         val st = Alarms.fireOne(ctx, store)
         assertTrue(st.lastFire!!.isAfter(before))
         assertTrue(st.lastVerse in store.active(st))
-        assertTrue(st.log.first().endsWith(st.lastVerse!!))
+        assertTrue(st.log.first().msg.endsWith(st.lastVerse!!))
     }
 
     @Test fun tcD03_testButtonDoesNotMoveTheSchedule() {
@@ -61,14 +61,14 @@ class DeliveryTest {
         Env.setState { it.lastFire = lf }
         val st = Alarms.fireOne(ctx, store, prefix = "تجربة: ", setLastFire = false)
         assertEquals(lf, st.lastFire)
-        assertTrue(st.log.first().startsWith("تجربة: "))
+        assertTrue(st.log.first().msg.startsWith("تجربة: "))
     }
 
     @Test fun tcD04_noActiveVersesShowsNothing() {
         Env.setState { st -> Merge.active(store.catalog, st.user).forEach { Merge.remove(store.catalog, st.user, it) } }
         val st = Alarms.fireOne(ctx, store)
         assertNull(Env.verseNotification())
-        assertEquals("مفيش آيات شغالة", st.log.first())
+        assertEquals("مفيش آيات شغالة", st.log.first().msg)
     }
 
     @Test fun tcD05_newVersesNotification() {
@@ -91,7 +91,7 @@ class DeliveryTest {
         popupMode()
         val st = Alarms.fireOne(ctx, store)
         popupShown = true
-        assertTrue("log: ${st.log.first()}", st.log.first().startsWith("Pop-up"))
+        assertTrue("log: ${st.log.first().msg}", st.log.first().msg.startsWith("Pop-up"))
         assertNull("no notification when the pop-up showed", Env.verseNotification())
         assertNull(st.pendingPopup)
     }
@@ -113,7 +113,7 @@ class DeliveryTest {
         Env.overlay(false)
         val st = Alarms.fireOne(ctx, store)
         assertNotNull(Env.verseNotification())
-        assertTrue(st.log.first().contains("مفيش إذن Pop-up"))
+        assertTrue(st.log.first().msg.contains("مفيش إذن Pop-up"))
         assertNull(st.pendingPopup) // no permission: nothing to wait for
     }
 
@@ -123,7 +123,7 @@ class DeliveryTest {
         val st = Alarms.fireOne(ctx, store)
         assertNull(Env.verseNotification())
         assertEquals(st.lastVerse, st.bag.first()) // back at the front of the queue
-        assertTrue(st.log.first().startsWith("اتخطّت"))
+        assertTrue(st.log.first().msg.startsWith("اتخطّت"))
     }
 
     // ---------------------------------------------------------------- locked phone
@@ -136,7 +136,7 @@ class DeliveryTest {
         assertEquals(st.lastVerse, st.pendingPopup)
         val until = st.pendingUntil!!
         assertTrue(until.isAfter(Env.now().plusMinutes(19)) && until.isBefore(Env.now().plusMinutes(21)))
-        assertTrue(st.log.first().contains("هحاول تاني"))
+        assertTrue(st.log.first().msg.contains("هحاول تاني"))
     }
 
     @Test fun tcD21_retryWhileStillLockedKeepsWaiting() {
@@ -158,7 +158,7 @@ class DeliveryTest {
         val st = Env.state()
         assertNull(st.pendingPopup)
         assertNull(st.pendingUntil)
-        assertEquals("Pop-up (بعد ما الموبايل اتفتح) · $id", st.log.first())
+        assertEquals("Pop-up (بعد ما الموبايل اتفتح) · $id", st.log.first().msg)
         assertNull(Env.verseNotification())
     }
 
@@ -171,7 +171,7 @@ class DeliveryTest {
         val st = Env.state()
         assertNull(st.pendingPopup)
         assertNotNull(Env.verseNotification())
-        assertEquals("نوتفكيشن (الموبايل فضل مقفول) · $id", st.log.first())
+        assertEquals("نوتفكيشن (الموبايل فضل مقفول) · $id", st.log.first().msg)
     }
 
     @Test fun tcD24_stillLockedAtTheEndNoFallbackKeepsTheVerse() {
@@ -227,7 +227,7 @@ class DeliveryTest {
         Alarms.retryPopup(ctx, store)
         assertNull(Env.state().pendingPopup)
         assertNotNull(Env.verseNotification())
-        assertTrue(Env.state().log.first().contains("مفيش إذن Pop-up"))
+        assertTrue(Env.state().log.first().msg.contains("مفيش إذن Pop-up"))
     }
 
     @Test fun tcD29_shortIntervalHasNoRoomSoFallsBackAtOnce() {
@@ -237,7 +237,7 @@ class DeliveryTest {
         val st = Alarms.fireOne(ctx, store)
         assertNull(st.pendingPopup)
         assertNotNull(Env.verseNotification())
-        assertTrue(st.log.first().contains("الموبايل مقفول"))
+        assertTrue(st.log.first().msg.contains("الموبايل مقفول"))
     }
 
     @Test fun tcD30_lockedRetryWindowStopsBeforeQuietHours() {

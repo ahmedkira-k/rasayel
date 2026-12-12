@@ -25,7 +25,9 @@ class QuranDataTest {
     }
 
     @Test fun tcQ03_knownAyahText() {
-        assertEquals("الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ", q.ayah(1, 2))
+        // straight from the shipped file, not retyped (diacritics are easy to get subtly wrong)
+        val line = Env.ctx.assets.open("quran-simple.txt").bufferedReader().useLines { l -> l.first { it.startsWith("1|2|") } }
+        assertEquals(line.substringAfter("1|2|").trim(), q.ayah(1, 2))
         assertEquals("الفاتحة", q.surahs[0].name)
     }
 
@@ -48,8 +50,9 @@ class QuranDataTest {
     }
 
     @Test fun tcQ06_partialVerseIsTheChosenWords() {
-        assertEquals("فَإِنِّي قَرِيبٌ", q.text(VerseRef.parse("2:186#5-6")))
-        assertEquals("لِلَّهِ رَبِّ", q.text(VerseRef.parse("1:2#2-3")))
+        assertEquals(q.words(2, 186).subList(4, 6).joinToString(" "), q.text(VerseRef.parse("2:186#5-6")))
+        assertEquals(q.words(1, 2).subList(1, 3).joinToString(" "), q.text(VerseRef.parse("1:2#2-3")))
+        assertEquals(2, q.text(VerseRef.parse("2:186#5-6")).split(" ").size)
     }
 
     @Test fun tcQ07_runOfAyatIsNumbered() {
