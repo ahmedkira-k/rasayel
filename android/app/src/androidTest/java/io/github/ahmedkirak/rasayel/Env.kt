@@ -55,6 +55,7 @@ object Env {
         File(ctx.filesDir, "state.json").delete()
         File(ctx.filesDir, "state.json.bad").delete()
         File(ctx.filesDir, "state.json.tmp").delete()
+        ctx.getSharedPreferences("share", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         nm.cancelAll()
         // A real phone clears them a moment later; wait, so no test sees the last test's notification.
         check(waitUntil(10_000) { notifications().isEmpty() }) { "old notifications were not cleared" }
