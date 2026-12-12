@@ -13,12 +13,12 @@ val dataDir = rootDir.parentFile.resolve("data")
 
 android {
     namespace = "io.github.ahmedkirak.rasayel"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.rasayel" // final: never change after the first release
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = vMajor * 10000 + vMinor * 100 + vPatch
         versionName = appVersion
     }
@@ -65,7 +65,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true // BuildConfig.DEBUG gates the debug-only "export verses" tool
+    }
 
     testOptions {
         unitTests.all { it.systemProperty("dataDir", dataDir.absolutePath) }

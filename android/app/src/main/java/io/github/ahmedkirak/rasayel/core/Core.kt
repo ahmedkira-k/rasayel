@@ -195,6 +195,51 @@ object Schedule {
         }
         return t
     }
+
+    /** True if the regular slot after [lastFire] has come (used when an alarm may be a pop-up retry). */
+    fun isDue(now: LocalDateTime, s: ScheduleSettings, lastFire: LocalDateTime?): Boolean =
+        lastFire != null && !nextFire(lastFire, s, lastFire).isAfter(now)
+}
+
+/**
+ * Android only (Windows has no lock screen problem): a pop-up that came due while the phone
+ * was locked is tried again every [STEP_MINUTES] until [until], then falls back as before.
+ */
+object PopupRetry {
+    const val STEP_MINUTES = 2L
+    const val MAX_MINUTES = 20L
+
+    /** Last retry time: 20 min, or half the way to the next regular message, never into quiet hours. */
+    fun until(fired: LocalDateTime, s: ScheduleSettings, nextRegular: LocalDateTime): LocalDateTime {
+        val half = java.time.Duration.between(fired, nextRegular).toMinutes() / 2
+        var u = fired.plusMinutes(minOf(MAX_MINUTES, maxOf(0L, half)))
+        if (s.mode == "interval" && s.quietEnabled) {
+            val qs = Schedule.hm(s.quietStart)
+            if (qs != Schedule.hm(s.quietEnd)) {
+                var start = fired.toLocalDate().atStartOfDay().plusMinutes(qs.toLong())
+                if (!start.isAfter(fired)) start = start.plusDays(1)
+                if (start.isBefore(u)) u = start.minusMinutes(1)
+            }
+        }
+        return u
+    }
+
+    /** Worth retrying at all: at least one retry fits before [until]. */
+    fun worthIt(fired: LocalDateTime, until: LocalDateTime): Boolean =
+        !fired.plusMinutes(STEP_MINUTES).isAfter(until)
+
+    /** When to check next: in [STEP_MINUTES], but not after [until] (the last check is at [until]). */
+    fun nextCheck(now: LocalDateTime, until: LocalDateTime): LocalDateTime {
+        val step = now.plusMinutes(STEP_MINUTES)
+        return when {
+            step.isBefore(until) -> step
+            until.isAfter(now) -> until
+            else -> now.plusSeconds(5)
+        }
+    }
+
+    /** Still inside the window (a few seconds early counts: alarms are not to the second). */
+    fun open(now: LocalDateTime, until: LocalDateTime): Boolean = now.isBefore(until.minusSeconds(5))
 }
 
 // ---------------------------------------------------------------- search

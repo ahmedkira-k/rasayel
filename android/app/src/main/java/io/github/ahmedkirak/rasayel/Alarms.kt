@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.app.Notification
 import io.github.ahmedkirak.rasayel.core.Merge
+import io.github.ahmedkirak.rasayel.core.PopupRetry
 import io.github.ahmedkirak.rasayel.core.Schedule
 import io.github.ahmedkirak.rasayel.core.VerseRef
 import java.time.LocalDateTime
@@ -27,8 +28,9 @@ object Alarms {
     )
 
     /**
-     * Book exactly one alarm: the next notification time. Exact if the user allowed it, else
-     * inexact but still allowed to fire in Doze (Android may run it somewhat late).
+     * Book exactly one alarm: the next notification time, or sooner if a missed pop-up is being
+     * retried. Exact if the user allowed it, else inexact but still allowed to fire in Doze
+     * (Android may run it somewhat late). Returns the next regular message time.
      */
     fun scheduleNext(ctx: Context, st: AppState = Store(ctx).load()): LocalDateTime? {
         val am = ctx.getSystemService(AlarmManager::class.java)
@@ -36,8 +38,11 @@ object Alarms {
             am.cancel(pending(ctx))
             return null
         }
-        val next = Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire)
-        book(ctx, next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
+        val now = LocalDateTime.now()
+        val next = Schedule.nextFire(now, st.settings, st.lastFire)
+        val until = st.pendingUntil
+        val at = if (st.pendingPopup != null && until != null) minOf(next, PopupRetry.nextCheck(now, until)) else next
+        book(ctx, at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
         return next
     }
 
@@ -73,21 +78,29 @@ object Alarms {
     fun canExact(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < 31 || ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
-    /** What happened to one verse: a line for the log, and whether to keep it for next time. */
-    data class Delivery(val line: String, val requeue: Boolean = false)
+    /**
+     * What happened to one verse: a line for the log, whether to keep it for next time, and
+     * whether it was a pop-up held back only because the phone was locked (worth retrying).
+     */
+    data class Delivery(val line: String, val requeue: Boolean = false, val locked: Boolean = false)
+
+    /** A pop-up that can't be shown: a notification instead, or keep the verse for next time. */
+    private fun fallback(ctx: Context, st: AppState, id: String, why: String): Delivery {
+        if (!st.popupFallback) return Delivery("اتخطّت ($why)", requeue = true) // not shown: keep it for next time
+        Notifier.showVerse(ctx, id)
+        return Delivery("نوتفكيشن ($why)")
+    }
 
     /** Show one verse the way the user chose: a pop-up if the phone is in use and allowed, else a notification. */
     fun deliver(ctx: Context, st: AppState, id: String): Delivery {
         if (st.display == "popup") {
             val why = when {
                 !Popup.allowed(ctx) -> "مفيش إذن Pop-up"
-                !Popup.canShow(ctx) -> "الموبايل مقفول"
+                !Popup.canShow(ctx) -> return Delivery("الموبايل مقفول", locked = true)
                 Popup.show(ctx, id, st.theme, st.popupSeconds) -> return Delivery("Pop-up")
                 else -> "الـ Pop-up فشل"
             }
-            if (!st.popupFallback) return Delivery("اتخطّت ($why)", requeue = true) // not shown: keep it for next time
-            Notifier.showVerse(ctx, id)
-            return Delivery("نوتفكيشن ($why)")
+            return fallback(ctx, st, id, why)
         }
         Notifier.showVerse(ctx, id)
         return Delivery(if (Notifier.enabled(ctx)) "نوتفكيشن" else "اتمنعت: النوتفكيشن مقفولة للأبلكيشن")
@@ -101,12 +114,55 @@ object Alarms {
     fun fireOne(ctx: Context, store: Store, prefix: String = "", setLastFire: Boolean = true): AppState {
         var id: String? = null
         val picked = store.update { st -> id = store.pickNext(st) }
-        val res = id?.let { deliver(ctx, picked, it) }
+        val now = LocalDateTime.now()
+        var res = id?.let { deliver(ctx, picked, it) }
+        // Locked phone: retry for a while if there's room before the next message, else fall back now.
+        val nextRegular = Schedule.nextFire(now, picked.settings, if (setLastFire) now else picked.lastFire)
+        val until = PopupRetry.until(now, picked.settings, nextRegular)
+        val retry = res?.locked == true && PopupRetry.worthIt(now, until)
+        if (res?.locked == true && !retry) res = fallback(ctx, picked, id!!, res!!.line)
         return store.update { st ->
             val vid = id
             if (vid != null && res!!.requeue) st.bag.add(0, vid)
-            log(st, if (vid == null) "${prefix}مفيش آيات شغالة" else "$prefix${res!!.line} · $vid")
-            if (setLastFire) st.lastFire = LocalDateTime.now()
+            if (retry) {
+                st.pendingPopup = vid
+                st.pendingUntil = until
+            }
+            log(st, when {
+                vid == null -> "${prefix}مفيش آيات شغالة"
+                retry -> "$prefix${res!!.line}، هحاول تاني لحد %02d:%02d · $vid".format(until.hour, until.minute)
+                else -> "$prefix${res!!.line} · $vid"
+            })
+            if (setLastFire) st.lastFire = now
+        }
+    }
+
+    /**
+     * One check on a pop-up that was missed because the phone was locked: show it if the phone
+     * is open now, wait for the next check if there's still time, else fall back as usual.
+     */
+    fun retryPopup(ctx: Context, store: Store) {
+        val st = store.load()
+        val id = st.pendingPopup ?: return
+        val until = st.pendingUntil
+        val now = LocalDateTime.now()
+        var keep = false
+        val res: Delivery? = when {
+            // Stale (app was off, or the phone was off long past the window) or no longer wanted.
+            until == null || now.isAfter(until.plusMinutes(10)) || id !in store.active(st) -> null
+            st.display != "popup" -> { Notifier.showVerse(ctx, id); Delivery("نوتفكيشن (متأخرة)") }
+            Popup.canShow(ctx) && Popup.show(ctx, id, st.theme, st.popupSeconds) -> Delivery("Pop-up (بعد ما الموبايل اتفتح)")
+            Popup.allowed(ctx) && PopupRetry.open(now, until) -> { keep = true; null }
+            else -> fallback(ctx, st, id, if (Popup.allowed(ctx)) "الموبايل فضل مقفول" else "مفيش إذن Pop-up")
+        }
+        if (keep) return
+        store.update { s ->
+            if (s.pendingPopup != id) return@update // replaced meanwhile
+            s.pendingPopup = null
+            s.pendingUntil = null
+            if (res == null) return@update
+            if (res.requeue) s.bag.add(0, id)
+            log(s, "${res.line} · $id")
         }
     }
 
@@ -182,11 +238,17 @@ class AlarmReceiver : BroadcastReceiver() {
         Thread {
             try {
                 val store = Store(ctx)
-                if (!store.load().active) {
+                val st0 = store.load()
+                if (!st0.active) {
+                    if (st0.pendingPopup != null) store.update { it.pendingPopup = null; it.pendingUntil = null }
                     Alarms.scheduleNextSafely(ctx, null) // a stale alarm after switching off: cancels it
                     return@Thread
                 }
-                Alarms.fireOne(ctx, store)
+                // This alarm may be a pop-up retry, a regular message, or (after a settings change) both.
+                if (st0.pendingPopup != null) Alarms.retryPopup(ctx, store)
+                if (st0.pendingPopup == null || Schedule.isDue(LocalDateTime.now(), st0.settings, st0.lastFire)) {
+                    Alarms.fireOne(ctx, store)
+                }
                 store.update { st -> // re-read: the user may have changed settings or switched off meanwhile
                     Alarms.scheduleNext(ctx, st)?.let { next ->
                         Alarms.log(st, "الجاية %02d:%02d %s".format(next.hour, next.minute,
