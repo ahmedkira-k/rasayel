@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/store-screenshots.yml"
+      - ".github/scripts/store-shots.sh"
       - "android/app/src/androidTest/java/io/github/ahmedkirak/rasayel/StoreShotsTest.kt"
 concurrency:
   group: store-screenshots-${{ github.ref }}
@@ -41,12 +42,9 @@ jobs:
           arch: x86_64
           profile: Nexus 5X # 1080x1920: a 9:16 phone, what Play wants
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -change-locale ar-EG
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           working-directory: android
-          script: |
-            echo "locale: $(adb shell getprop persist.sys.locale) size: $(adb shell wm size)"
-            gradle --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.ahmedkirak.rasayel.StoreShotsTest -Pandroid.testInstrumentationRunnerArguments.storeShots=1 || touch ../shots-failed
-            adb pull /data/local/tmp/shots ../shots || touch ../shots-failed
+          script: bash ../.github/scripts/store-shots.sh
       - name: Check the files
         run: |
           ls -la shots || true
