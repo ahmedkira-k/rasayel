@@ -1,0 +1,68 @@
+name: android-tests
+# On-device tests on an Android emulator: the app's own instrumented tests
+# (android/app/src/androidTest) and the end-to-end script (.github/scripts/android-e2e.sh).
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["windows/**", "**.md"]
+  pull_request:
+    paths-ignore: ["windows/**", "**.md"]
+  workflow_dispatch:
+concurrency:
+  group: android-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 29] # a recent Android and an older one (Android 10)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python tools/fetch_quran.py && python tools/validate_data.py
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Build the app and test APKs
+        working-directory: android
+        run: gradle --no-daemon assembleDebug assembleDebugAndroidTest
+      - name: Enable KVM (hardware acceleration for the emulator)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run tests on the emulator
+        timeout-minutes: 40
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          working-directory: android
+          # each line runs on its own: keep logic in the scripts
+          script: |
+            gradle --no-daemon connectedDebugAndroidTest || touch ../instrumented-failed
+            bash ../.github/scripts/android-e2e.sh app/build/outputs/apk/debug/app-debug.apk || touch ../e2e-failed
+      - name: Result
+        if: always()
+        run: |
+          [ -f instrumented-failed ] && echo "::error::instrumented tests failed (see the report artifact)"
+          [ -f e2e-failed ] && echo "::error::end-to-end script failed (see the log above)"
+          [ ! -f instrumented-failed ] && [ ! -f e2e-failed ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-report-api${{ matrix.api }}
+          path: |
+            android/app/build/reports/androidTests/connected
+            android/app/build/outputs/androidTest-results/connected
+            android/monkey.log
+          if-no-files-found: ignore
