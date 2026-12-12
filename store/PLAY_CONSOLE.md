@@ -1,0 +1,134 @@
+# رسايل على Google Play: كل الإجابات جاهزة
+
+الملف ده فيه كل اللي Play Console هيسأل عليه، بالترتيب اللي هيظهرلك. اتراجع على صفحات جوجل نفسها يوم 12 ديسمبر 2026 (اللينكات تحت).
+
+## 0) قبل ما تبدأ
+
+- **الكود جاهز من ناحية جوجل:** `targetSdk = 36`، وده المطلوب لأي أبلكيشن جديد من 31 أغسطس 2026.
+- **مفيش مكتبات native**، فشرط الـ 16 KB page size مش بيأثر.
+- **ملف الرفع:** `git tag v1.0.0 && git push --tags` ← الـ CI بيطلّع `rasayel-v1.0.0.aab` موقّع على صفحة Releases. ده اللي بيترفع على Play.
+- **مفيش AD_ID ولا INTERNET** في الـ manifest، فإجابات الإعلانات والبيانات كلها «لأ».
+
+## 1) إنشاء الأبلكيشن (Create app)
+
+| الخانة | الإجابة |
+| --- | --- |
+| App name | `رسايل: تذكير بآيات القرآن` |
+| Default language | Arabic – ar |
+| App or game | App |
+| Free or paid | Free (مجاني، ومينفعش يتحول مدفوع بعدين) |
+| Declarations | الموافقة على Developer Program Policies و US export laws: **دي بتاعتك إنت تعلّم عليها** |
+
+## 2) مفتاح التوقيع (Play App Signing): قرار ليك
+
+الـ AAB متوقّع بالمفتاح اللي في الريبو، وده هيبقى **upload key**. جوجل بعد كده بتوقّع النسخة اللي بتنزل للناس بمفتاح تاني اسمه app signing key. عندك اختيارين:
+
+1. **تسيب جوجل تعمل المفتاح (الافتراضي، وده اللي أنصح بيه).** أسهل وأأمن. العيب الوحيد: الـ APK اللي على GitHub Releases هيبقى توقيعه مختلف عن نسخة Play، فاللي متسطّب عنده نسخة GitHub لازم يمسحها الأول قبل ما ينزل من Play (والاختيارات بتتمسح معاها). الحل: من أول ما تنزل على Play، صفحة الـ README تقول «نزّل من Play»، أو تنزّل الـ universal APK من Play Console وتحطه على GitHub.
+2. **ترفع مفتاحك إنت كـ app signing key** (من Change key في نفس الصفحة). كده نسخة Play ونسخة GitHub نفس التوقيع. جوجل بتنصح إن الـ upload key يبقى مختلف عنه، فهتحتاج تعمل upload key جديد.
+
+ينفع تغيّر الاختيار ده لحد ما تنزل open testing أو production، يعني فترة الاختبار المقفول مش بتقفله.
+
+## 3) صفحة المتجر (Main store listing)
+
+كل النصوص والصور في `fastlane/metadata/android/` (نفس الشكل اللي fastlane بيفهمه لو حبيت ترفع أوتوماتيك بعدين):
+
+| الخانة | الملف | الحد |
+| --- | --- | --- |
+| App name | `ar/title.txt` · `en-US/title.txt` | 30 حرف |
+| Short description | `ar/short_description.txt` · `en-US/short_description.txt` | 80 حرف |
+| Full description | `ar/full_description.txt` · `en-US/full_description.txt` | 4000 حرف |
+| App icon | `ar/images/icon.png` | 512×512 PNG، أقل من 1 ميجا |
+| Feature graphic | `ar/images/featureGraphic.png` | 1024×500 من غير شفافية |
+| Phone screenshots | `ar/images/phoneScreenshots/` | من 2 لـ 8، 1080×1920 |
+
+- **الإنجليزي:** من Store listing ← Manage translations ← Add your own translation ← English (United States)، وحط نصوص `en-US`. الصور بتتاخد من العربي.
+- **الأيقونة وصورة الغلاف** بيتعملوا من جديد بـ `python tools/make_store_art.py`.
+- **السكرينشوتس** بتتعمل من الأبلكيشن نفسه على إيميوليتور: Actions ← store-screenshots ← Run workflow، وتنزل من الـ artifact.
+- **App category:** Lifestyle (البديل: Books & Reference).
+- **Contact details:** إيميل للتواصل **إجباري وبيظهر للناس**. اختار إيميل تحب يبقى عام. الموقع (اختياري): `https://github.com/ahmedkira-k/rasayel`.
+
+## 4) App content (محتوى الأبلكيشن)
+
+### Privacy policy
+- **بعد ما PR #7 يتدمج وتفعّل GitHub Pages (main، فولدر `/docs`):** `https://ahmedkira-k.github.io/rasayel/privacy.html`
+- **لحد ده ما يحصل، ده لينك عام شغال دلوقتي:** `https://github.com/ahmedkira-k/rasayel/blob/main/docs/privacy.md`
+
+### App access
+All functionality is available without any access restrictions.
+
+### Ads
+No, my app does not contain ads.
+
+### Content rating (استبيان IARC)
+- إيميل التواصل: إيميلك.
+- الفئة: Reference, News, or Educational (ولو مش موجودة: All Other App Types).
+- كل الأسئلة «No»: مفيش عنف، ولا محتوى جنسي، ولا ألفاظ، ولا مخدرات أو كحول، ولا قمار، ولا رعب.
+- تفاعل المستخدمين / مشاركة محتوى بين المستخدمين: **No** (زرار «شارك» بيدي الصورة لأبلكيشن تاني يختاره المستخدم، الأبلكيشن نفسه مفيهوش تواصل بين الناس).
+- مشاركة الموقع: No. شراء رقمي: No. إنترنت مفتوح: No.
+- المتوقع: 3+ / Everyone. (التقييم النهائي بيطلع من الاستبيان نفسه.)
+
+### Target audience and content
+- **الأعمار:** 13–15 و16–17 و18 وأكبر.
+- **Appeals to children?** No.
+- لو اخترت أعمار تحت 13، الأبلكيشن بيدخل برنامج Families وليه شروط زيادة. ينفع بعدين، بس مش لازم في أول نشر.
+
+### News apps
+No.
+
+### Data safety
+- Does your app collect or share any of the required user data types? **No**
+- كده الملخص بيطلع «No data collected» و«No data shared».
+- السبب: مفيش إذن إنترنت أصلًا، وكل حاجة بتتحفظ جوه الموبايل. البيانات اللي مش بتخرج من الجهاز مش بتتحسب «جمع» عند جوجل.
+
+### Government apps
+No.
+
+### Financial features
+My app doesn't provide any financial features.
+
+### Health apps
+None (مش أبلكيشن صحة).
+
+### Advertising ID
+No (مش بنستخدمه، ومفيش مكتبة إعلانات).
+
+## 5) الصلاحيات
+
+جوجل **مش طالبة declaration** لـ `SCHEDULE_EXACT_ALARM` ولا `SYSTEM_ALERT_WINDOW`:
+
+- **المنبهات بالظبط:** سياسة جوجل بتقصر `USE_EXACT_ALARM` على أبلكيشنات المنبه والكالندر، وبتقول اللي غيرهم يستخدم `SCHEDULE_EXACT_ALARM` اللي المستخدم بيوافق عليه بنفسه. ده بالظبط اللي رسايل بيعمله: الإذن اختياري، ومن غيره الأبلكيشن بيحجز منبه تقريبي (`setAndAllowWhileIdle`) ومبيقعش.
+- **الظهور فوق التطبيقات:** صلاحية خاصة، وجوجل بتقول ودّي المستخدم لصفحة الإعدادات يوافق بنفسه، وده اللي بيحصل.
+
+لو المراجعة سألت، الردود جاهزة:
+
+> **SCHEDULE_EXACT_ALARM:** Optional. The user turns it on from the app's settings so a Quran verse reminder arrives at the exact time they chose (fixed daily times or short intervals). Without it the app books an inexact alarm with setAndAllowWhileIdle and keeps working.
+
+> **SYSTEM_ALERT_WINDOW:** Optional. Used only for the user-chosen "pop-up" display mode: a small card with the verse that appears over the screen for a few seconds at the reminder time, then disappears. It is off by default and asked for from the system settings page. No ads, no other use.
+
+> **RECEIVE_BOOT_COMPLETED:** Re-books the next reminder after the phone restarts. **POST_NOTIFICATIONS:** shows the verse.
+
+## 6) أول رفعة (Closed testing)
+
+1. Testing ← Closed testing ← Create track (أو استخدم Alpha الجاهز).
+2. Testers: Email list باسم «رسايل تسترز» وحط فيها إيميلات Gmail بتاعة الناس.
+3. Create release ← ارفع `rasayel-v1.0.0.aab` ← اسم الريليز `1.0.0`.
+4. Release notes (`ar`):
+   ```
+   <ar>
+   أول نسخة من رسايل: آية من القرآن في نوتفكيشن، في المواعيد اللي تختارها.
+   </ar>
+   <en-US>
+   First release of Rasayel: a Quran verse in a notification, on your schedule.
+   </en-US>
+   ```
+5. Review release ← Start rollout to Closed testing. أول مراجعة ممكن تاخد كام يوم.
+6. انسخ لينك الانضمام (Copy link) وابعته للتسترز. التفاصيل في `store/CLOSED_TEST.md`.
+
+## المصادر (صفحات جوجل)
+
+- Target API: https://support.google.com/googleplay/android-developer/answer/11926878
+- الصلاحيات الحساسة والمنبهات بالظبط: https://support.google.com/googleplay/android-developer/answer/16558241
+- Exact alarms على Android 14: https://developer.android.com/about/versions/14/changes/schedule-exact-alarms
+- مقاسات الصور: https://support.google.com/googleplay/android-developer/answer/9866151
+- شرط الـ 12 تستر: https://support.google.com/googleplay/android-developer/answer/14151465
+- Play App Signing: https://support.google.com/googleplay/android-developer/answer/9842756
