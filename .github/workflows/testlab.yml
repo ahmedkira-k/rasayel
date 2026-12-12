@@ -69,4 +69,11 @@ jobs:
             --timeout 20m \
             --results-history-name rasayel-android \
             --client-details matrixLabel="${GITHUB_REF_NAME}-${GITHUB_SHA::7}" \
-            2>&1 | tee testlab.log
+            2>&1 | tee testlab.log && exit 0
+          rc=${PIPESTATUS[0]}
+          # The free plan allows about 5 real-phone runs a day. Running out is not a test failure.
+          if grep -q TEST_QUOTA_EXCEEDED testlab.log; then
+            echo "::warning::Firebase Test Lab daily free quota is used up, so this run was skipped. Re-run it tomorrow."
+            exit 0
+          fi
+          exit $rc
