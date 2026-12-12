@@ -37,7 +37,7 @@ class DeliveryTest {
     @Test fun tcD01_notificationShowsTheVerse() {
         val st = Alarms.fireOne(ctx, store)
         val id = st.lastVerse!!
-        val n = Env.verseNotification()
+        val n = Env.awaitVerseNotification()
         assertNotNull("no notification posted", n)
         val q = Quran.get(ctx)
         val ref = VerseRef.parse(id)
@@ -114,7 +114,7 @@ class DeliveryTest {
         popupMode(fallback = true)
         Env.overlay(false)
         val st = Alarms.fireOne(ctx, store)
-        assertNotNull(Env.verseNotification())
+        assertNotNull(Env.awaitVerseNotification())
         assertTrue(st.log.first().msg.contains("مفيش إذن Pop-up"))
         assertNull(st.pendingPopup) // no permission: nothing to wait for
     }
@@ -172,7 +172,7 @@ class DeliveryTest {
         Alarms.retryPopup(ctx, store)
         val st = Env.state()
         assertNull(st.pendingPopup)
-        assertNotNull(Env.verseNotification())
+        assertNotNull(Env.awaitVerseNotification())
         assertEquals("نوتفكيشن (الموبايل فضل مقفول) · $id", st.log.first().msg)
     }
 
@@ -196,7 +196,7 @@ class DeliveryTest {
         Alarms.retryPopup(ctx, store)
         assertNull(Env.state().pendingPopup)
         assertEquals(VerseRef.parse(id).let { Quran.get(ctx).label(it) },
-            Env.verseNotification()!!.notification.extras.getString(Notification.EXTRA_TITLE))
+            Env.awaitVerseNotification()!!.notification.extras.getString(Notification.EXTRA_TITLE))
     }
 
     @Test fun tcD26_verseRemovedWhileWaitingIsDropped() {
@@ -228,7 +228,7 @@ class DeliveryTest {
         Env.overlay(false)
         Alarms.retryPopup(ctx, store)
         assertNull(Env.state().pendingPopup)
-        assertNotNull(Env.verseNotification())
+        assertNotNull(Env.awaitVerseNotification())
         assertTrue(Env.state().log.first().msg.contains("مفيش إذن Pop-up"))
     }
 
@@ -238,7 +238,7 @@ class DeliveryTest {
         Env.screenOff()
         val st = Alarms.fireOne(ctx, store)
         assertNull(st.pendingPopup)
-        assertNotNull(Env.verseNotification())
+        assertNotNull(Env.awaitVerseNotification())
         assertTrue(st.log.first().msg.contains("الموبايل مقفول"))
     }
 

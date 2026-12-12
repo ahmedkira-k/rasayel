@@ -81,6 +81,12 @@ object Env {
     fun notifications(): List<StatusBarNotification> = nm.activeNotifications.toList()
     fun verseNotification(): StatusBarNotification? = notifications().firstOrNull { it.id == 1 }
 
+    /** Waits for our verse notification: on a real phone the system posts it a moment after notify(). */
+    fun awaitVerseNotification(timeoutMs: Long = 10_000): StatusBarNotification? {
+        waitUntil(timeoutMs) { verseNotification() != null }
+        return verseNotification()
+    }
+
     /** Our pending alarm lines in `dumpsys alarm` (the "Alarm{...}" entries, not the stats). */
     fun alarmLines(): List<String> = sh("dumpsys alarm").lines().filter { "Alarm{" in it && pkg in it }
     fun hasAlarm() = alarmLines().isNotEmpty()

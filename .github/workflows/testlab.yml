@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 60
     env:
       HAS_KEY: ${{ secrets.GCP_SA_KEY != '' }}
-      DEVICES: ${{ inputs.devices || '--device model=MediumPhone.arm,version=34 --device model=oriole,version=33 --device model=a51,version=31' }}
+      DEVICES: ${{ inputs.devices || '--device model=MediumPhone.arm,version=34 --device model=oriole,version=33' }}
     steps:
       - name: Firebase account not set up yet
         if: env.HAS_KEY != 'true'
@@ -54,6 +54,10 @@ jobs:
         with: { credentials_json: "${{ secrets.GCP_SA_KEY }}" }
       - uses: google-github-actions/setup-gcloud@v2
         if: env.HAS_KEY == 'true'
+      - name: List the real phones Test Lab offers
+        if: env.HAS_KEY == 'true'
+        shell: bash
+        run: gcloud firebase test android models list --filter="form=PHYSICAL" --format="table(id,brand,name,supportedVersionIds.list())" || true
       - name: Run on Test Lab
         if: env.HAS_KEY == 'true'
         working-directory: android
