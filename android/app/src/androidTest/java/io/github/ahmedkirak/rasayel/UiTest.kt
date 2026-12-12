@@ -10,6 +10,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -85,6 +88,21 @@ class UiTest {
         compose.onNodeWithContentDescription("شارك").assertExists()
         compose.onNodeWithContentDescription("رجوع").performClick()
         text("آياتي").assertExists()
+    }
+
+    @Test fun tcU05_shareOpensTheDesignPicker() {
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("شيل"))
+        val first = Env.store().catalog.verses.first().id
+        val label = Quran.get(Env.ctx).label(io.github.ahmedkirak.rasayel.core.VerseRef.parse(first))
+        compose.onAllNodesWithText(label).onFirst().performClick()
+        compose.onNodeWithContentDescription("شارك").performClick()
+        text("شارك الآية كصورة").assertExists()
+        for (s in ShareCard.Style.entries) compose.onNodeWithTag("share_${s.key}").assertExists()
+        compose.onNodeWithTag("share_paper").assertIsSelected()
+        compose.onNodeWithTag("share_night").performClick().assertIsSelected()
+        compose.onNodeWithTag("share_paper").assertIsNotSelected()
+        text("شارك كصورة").assertExists()
+        text("شارك كنص").assertExists()
     }
 
     // ---------------------------------------------------------------- add

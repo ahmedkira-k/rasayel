@@ -695,19 +695,14 @@ private fun NotificationMock(label: String, text: String) {
 
 @Composable
 private fun ViewScreen(q: Quran, id: String, back: () -> Unit) {
-    val ctx = LocalContext.current
     val ref = VerseRef.parse(id)
     val x = LocalExtra.current
+    var sharing by remember { mutableStateOf(false) }
+    if (sharing) ShareSheet(q.text(ref), q.label(ref)) { sharing = false }
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
         Column(Modifier.statusBarsPadding()) {
             TopBar("", back) {
-                IconButton(onClick = {
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, "${q.text(ref)}\n﴿${q.label(ref)}﴾")
-                    }
-                    ctx.startActivity(Intent.createChooser(send, "شارك الآية"))
-                }) { Icon(Icons.Filled.Share, "شارك") }
+                IconButton(onClick = { sharing = true }) { Icon(Icons.Filled.Share, "شارك") }
             }
         }
     }) { pad ->
