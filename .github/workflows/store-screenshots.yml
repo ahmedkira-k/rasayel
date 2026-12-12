@@ -1,0 +1,71 @@
+name: store-screenshots
+# Google Play phone screenshots from the real app on an emulator (1080x1920, Arabic locale).
+# Runs StoreShotsTest, which normal test runs skip. Download the "store-screenshots"
+# artifact and copy the chosen PNGs to fastlane/metadata/android/ar/images/phoneScreenshots.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/store-screenshots.yml"
+      - "android/app/src/androidTest/java/io/github/ahmedkirak/rasayel/StoreShotsTest.kt"
+concurrency:
+  group: store-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python tools/fetch_quran.py && python tools/validate_data.py
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Build the app and test APKs
+        working-directory: android
+        run: gradle --no-daemon assembleDebug assembleDebugAndroidTest
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Take the screenshots
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 5X # 1080x1920: a 9:16 phone, what Play wants
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -change-locale ar-EG
+          working-directory: android
+          script: |
+            echo "locale: $(adb shell getprop persist.sys.locale) size: $(adb shell wm size)"
+            gradle --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.ahmedkirak.rasayel.StoreShotsTest -Pandroid.testInstrumentationRunnerArguments.storeShots=1 || touch ../shots-failed
+            adb pull /data/local/tmp/shots ../shots || touch ../shots-failed
+      - name: Check the files
+        run: |
+          ls -la shots || true
+          [ ! -f shots-failed ] || { echo "::error::screenshot run failed (see the report artifact)"; exit 1; }
+          python - <<'PY'
+          import struct, pathlib, sys
+          bad = 0
+          for p in sorted(pathlib.Path("shots").glob("*.png")):
+              w, h = struct.unpack(">II", p.read_bytes()[16:24])
+              ok = 320 <= min(w, h) and max(w, h) <= 3840 and max(w, h) <= 2 * min(w, h)
+              print(f"{p.name}: {w}x{h} {'ok' if ok else 'NOT OK for Play'}")
+              bad += not ok
+          sys.exit(1 if bad else 0)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-screenshots
+          path: |
+            shots/*.png
+            android/app/build/reports/androidTests/connected
+          if-no-files-found: ignore
