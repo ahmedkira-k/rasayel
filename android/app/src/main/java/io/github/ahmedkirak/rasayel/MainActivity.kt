@@ -116,6 +116,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.ahmedkirak.rasayel.core.Catalog
 import io.github.ahmedkirak.rasayel.core.Merge
 import io.github.ahmedkirak.rasayel.core.Schedule
 import io.github.ahmedkirak.rasayel.core.ScheduleSettings
@@ -280,6 +281,14 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
                                 val d = Alarms.fireOne(ctx, store, prefix = "تجربة: ", setLastFire = false)
                                 st.log.clear(); st.log.addAll(d.log); rev++
                             },
+                            onExport = if (BuildConfig.DEBUG) ({
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "verses.json")
+                                    putExtra(Intent.EXTRA_TEXT, versesJson(cat, store.active(st)))
+                                }
+                                ctx.startActivity(Intent.createChooser(send, "تصدير الآيات"))
+                            }) else null,
                         )
                         is Screen.View -> ViewScreen(quran, s.id, back = { screen = Screen.Home })
                     }
@@ -287,6 +296,19 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
             }
         }
     }
+}
+
+/**
+ * Debug-only tool: the verses that are on right now, written exactly in the shape of
+ * data/verses.json, so a list edited on the phone can replace the shipped catalog.
+ * Shipped verses keep their added_in; the user's own get the current catalog version.
+ */
+private fun versesJson(cat: Catalog, ids: List<String>): String {
+    val addedIn = cat.verses.associate { it.id to it.addedIn }
+    val lines = ids.joinToString(",\n") { id ->
+        "    {\"id\": \"$id\", \"added_in\": ${addedIn[id] ?: cat.version}}"
+    }
+    return "{\n  \"catalog_version\": ${cat.version},\n  \"verses\": [\n$lines\n  ]\n}\n"
 }
 
 // ------------------------------------------------------------------ building blocks
@@ -730,6 +752,7 @@ private fun SettingsScreen(
     onChange: ((AppState) -> Unit) -> Unit,
     onRestore: () -> Unit,
     onTest: () -> Unit,
+    onExport: (() -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
     val x = LocalExtra.current
@@ -769,8 +792,9 @@ private fun SettingsScreen(
                         Muted("كل قد إيه؟")
                         Spacer(Modifier.height(8.dp))
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(1 to "دقيقة (تجربة)", 5 to "5 دقايق", 15 to "ربع ساعة", 30 to "نص ساعة", 60 to "ساعة",
-                                120 to "ساعتين", 180 to "3 ساعات", 240 to "4 ساعات", 360 to "6 ساعات", 720 to "12 ساعة").forEach { (m, l) ->
+                            // "every minute" is a developer test, debug builds only
+                            ((if (BuildConfig.DEBUG) listOf(1 to "دقيقة (تجربة)") else emptyList()) + listOf(5 to "5 دقايق", 10 to "10 دقايق", 15 to "ربع ساعة", 30 to "نص ساعة", 60 to "ساعة",
+                                120 to "ساعتين", 180 to "3 ساعات", 240 to "4 ساعات", 360 to "6 ساعات", 720 to "12 ساعة")).forEach { (m, l) ->
                                 FilterChip(
                                     selected = s.intervalMinutes == m, onClick = { set { it.copy(intervalMinutes = m) } },
                                     label = { Text(l) }, shape = CircleShape,
@@ -908,7 +932,8 @@ private fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("لو الموبايل مقفول", style = MaterialTheme.typography.titleSmall)
-                            Muted(if (st.popupFallback) "هتوصلك نوتفكيشن بدل الـ Pop-up" else "مفيش حاجة، والآية تستنى المرة الجاية")
+                            Muted("هيستنى لحد ما تفتحه (لحد 20 دقيقة) ويظهر الـ Pop-up. لو فضل مقفول: " +
+                                if (st.popupFallback) "هتوصلك نوتفكيشن بداله" else "مفيش حاجة، والآية تستنى المرة الجاية")
                         }
                         Switch(st.popupFallback, { v -> onChange { it.popupFallback = v } })
                     }
@@ -939,9 +964,18 @@ private fun SettingsScreen(
                 }
                 Spacer(Modifier.height(6.dp))
                 Muted("الآيات اللي إنت ضفتها هتفضل زي ما هي.")
+                if (onExport != null) { // debug builds only
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = onExport, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Icon(Icons.Filled.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("تصدير الآيات (verses.json)")
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Muted("نسخة المطوّر بس: بتطلّع الآيات الشغالة دلوقتي بنفس شكل ملف الآيات الأساسي.")
+                }
             }
 
-            if (st.log.isNotEmpty()) SectionCard("آخر اللي حصل") {
+            // the delivery log is for the developer: debug builds only
+            if (BuildConfig.DEBUG && st.log.isNotEmpty()) SectionCard("آخر اللي حصل") {
                 st.log.take(12).forEach { line ->
                     Text(line, fontSize = 12.sp, lineHeight = 18.sp, color = x.muted,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)

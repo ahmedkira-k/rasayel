@@ -1,5 +1,7 @@
 name: release
-# Push a tag like v1.0.0 -> signed APK + Windows zip on a GitHub Release.
+# Push a tag like v1.0.0 -> signed APK + AAB + Windows zip on a GitHub Release.
+# A tag with a dash (v0.9.0-test) builds the same signed files as workflow
+# artifacts only, for trying on a device: no GitHub Release is created.
 on:
   push:
     tags: ["v*"]
@@ -23,8 +25,9 @@ jobs:
           if [ -z "$RELEASE_PASSPHRASE" ]; then echo "::error::RELEASE_PASSPHRASE secret is missing"; exit 1; fi
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/release.keystore.enc \
             -out "$RUNNER_TEMP/release.keystore" -pass env:RELEASE_PASSPHRASE
-      - name: Build signed APK
+      - name: Build signed APK (direct download) + AAB (Google Play upload)
         working-directory: android
+        shell: bash
         env:
           APP_VERSION: ${{ github.ref_name }}
           KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
@@ -32,11 +35,20 @@ jobs:
           KEY_ALIAS: rasayel
           KEY_PASSWORD: ${{ secrets.RELEASE_PASSPHRASE }}
         run: |
-          gradle --no-daemon testReleaseUnitTest assembleRelease
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | head -3
-          cp app/build/outputs/apk/release/app-release.apk ../rasayel-${{ github.ref_name }}.apk
+          gradle --no-daemon testReleaseUnitTest assembleRelease bundleRelease
+          apk=app/build/outputs/apk/release/app-release.apk
+          aab=app/build/outputs/bundle/release/app-release.aab
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
+          # The AAB is signed with the same key, which becomes the Play "upload key".
+          jarsigner -verify "$aab" | tee /dev/stderr | grep -q "jar verified"
+          cp "$apk" ../rasayel-${{ github.ref_name }}.apk
+          cp "$aab" ../rasayel-${{ github.ref_name }}.aab
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: "rasayel-*.apk" }
+        with:
+          name: apk
+          path: |
+            rasayel-*.apk
+            rasayel-*.aab
 
   windows:
     runs-on: windows-latest
@@ -60,12 +72,13 @@ jobs:
 
   publish:
     needs: [android, windows]
+    if: ${{ !contains(github.ref_name, '-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with: { merge-multiple: true }
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          sha256sum rasayel-*.apk Rasayel-windows-*.zip > SHA256SUMS.txt
+          sha256sum rasayel-*.apk rasayel-*.aab Rasayel-windows-*.zip > SHA256SUMS.txt
           gh release create "${{ github.ref_name }}" --repo "${{ github.repository }}" --generate-notes \
-            rasayel-*.apk Rasayel-windows-*.zip SHA256SUMS.txt
+            rasayel-*.apk rasayel-*.aab Rasayel-windows-*.zip SHA256SUMS.txt

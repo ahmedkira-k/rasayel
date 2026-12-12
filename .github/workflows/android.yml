@@ -27,7 +27,7 @@ jobs:
         env: { APP_VERSION: "0.0.${{ github.run_number }}" }
         run: |
           set -o pipefail
-          gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease 2>&1 | tee ../android.log
+          gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease bundleRelease 2>&1 | tee ../android.log
           cp app/build/outputs/apk/debug/app-debug.apk ../rasayel-preview.apk
           ls -la app/build/outputs/apk/release/ | tee -a ../android.log
       - name: Check the release key works (once the secret is set)

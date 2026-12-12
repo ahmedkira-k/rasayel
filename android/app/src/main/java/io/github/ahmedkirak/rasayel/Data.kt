@@ -107,6 +107,8 @@ data class AppState(
     var popupSeconds: Int = 10,
     var active: Boolean = true,           // master on/off for all messages
     val log: MutableList<String> = mutableListOf(),
+    var pendingPopup: String? = null,     // a pop-up missed because the phone was locked, still being retried
+    var pendingUntil: LocalDateTime? = null,
 )
 
 /**
@@ -180,6 +182,8 @@ class Store(private val ctx: Context) {
             popupSeconds = s.optInt("popup_seconds", 10).coerceIn(2, 20),
             active = s.optBoolean("active", true),
             log = o.optJSONArray("log").strings().toMutableList(),
+            pendingPopup = o.optString("pending_popup", "").takeIf { it.isNotEmpty() },
+            pendingUntil = o.optString("pending_until", "").takeIf { it.isNotEmpty() }?.let(LocalDateTime::parse),
         )
     }
 
@@ -210,6 +214,8 @@ class Store(private val ctx: Context) {
             .put("last_fire", st.lastFire?.toString() ?: "")
             .put("last_verse", st.lastVerse ?: "")
             .put("log", JSONArray(st.log))
+            .put("pending_popup", st.pendingPopup ?: "")
+            .put("pending_until", st.pendingUntil?.toString() ?: "")
         val tmp = File(ctx.filesDir, "state.json.tmp")
         tmp.writeText(o.toString(1))
         if (!tmp.renameTo(file)) { // shouldn't happen on Android; don't lose the write if it does
@@ -229,6 +235,8 @@ class Store(private val ctx: Context) {
             st.lastVerse = disk.lastVerse
             st.bag.clear(); st.bag.addAll(disk.bag)
             st.log.clear(); st.log.addAll(disk.log)
+            st.pendingPopup = disk.pendingPopup
+            st.pendingUntil = disk.pendingUntil
             disk.user.seenCatalogVersion = st.user.seenCatalogVersion
             disk.user.disabledDefaults.apply { clear(); addAll(st.user.disabledDefaults) }
             disk.user.custom.apply { clear(); addAll(st.user.custom) }
