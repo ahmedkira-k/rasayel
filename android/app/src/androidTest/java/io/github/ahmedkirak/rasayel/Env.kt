@@ -56,6 +56,8 @@ object Env {
         File(ctx.filesDir, "state.json.bad").delete()
         File(ctx.filesDir, "state.json.tmp").delete()
         nm.cancelAll()
+        // A real phone clears them a moment later; wait, so no test sees the last test's notification.
+        check(waitUntil(10_000) { notifications().isEmpty() }) { "old notifications were not cleared" }
         Alarms.scheduleNext(ctx, AppState(active = false)) // cancels our alarm
     }
 
