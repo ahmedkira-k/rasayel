@@ -1,6 +1,6 @@
-data ok: catalog v1, 34 verses
+data ok: catalog v1, 44 verses
 
 [notice] A new release of pip is available: 26.3 -> 26.3.1
 [notice] To update, run: pip install --upgrade pip
 ..........                                                               [100%]
-10 passed in 0.03s
+10 passed in 0.04s
