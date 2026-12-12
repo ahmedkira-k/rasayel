@@ -1,7 +1,7 @@
 name: store-screenshots
 # Google Play phone screenshots from the real app on an emulator (1080x1920, Arabic locale).
-# Runs StoreShotsTest, which normal test runs skip. Download the "store-screenshots"
-# artifact and copy the chosen PNGs to fastlane/metadata/android/ar/images/phoneScreenshots.
+# Runs StoreShotsTest, which normal test runs skip, and commits the PNGs to
+# fastlane/metadata/android/ar/images/phoneScreenshots on the same branch.
 on:
   workflow_dispatch:
   pull_request:
@@ -9,6 +9,8 @@ on:
       - ".github/workflows/store-screenshots.yml"
       - ".github/scripts/store-shots.sh"
       - "android/app/src/androidTest/java/io/github/ahmedkirak/rasayel/StoreShotsTest.kt"
+permissions:
+  contents: write
 concurrency:
   group: store-screenshots-${{ github.ref }}
   cancel-in-progress: true
@@ -18,6 +20,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with: { ref: "${{ github.head_ref || github.ref_name }}" }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: python tools/fetch_quran.py && python tools/validate_data.py
@@ -67,3 +70,12 @@ jobs:
             shots/*.png
             android/app/build/reports/androidTests/connected
           if-no-files-found: ignore
+      - name: Commit the screenshots to this branch
+        run: |
+          dest=fastlane/metadata/android/ar/images/phoneScreenshots
+          rm -f "$dest"/*.png && mkdir -p "$dest" && cp shots/*.png "$dest"/
+          git add "$dest"
+          git diff --cached --quiet && { echo "no change"; exit 0; }
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Play phone screenshots from store-screenshots"
+          git push
