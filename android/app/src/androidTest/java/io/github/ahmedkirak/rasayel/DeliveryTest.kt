@@ -75,7 +75,9 @@ class DeliveryTest {
         Notifier.showNewVerses(ctx, 3)
         assertTrue(Env.waitUntil(3000) { Env.notifications().any { it.id == 2 } })
         Env.nm.cancelAll()
+        assertTrue(Env.waitUntil(5000) { Env.notifications().none { it.id == 2 } }) // cancel lands a bit later on old Android
         Notifier.showNewVerses(ctx, 0) // nothing new: nothing shown
+        Thread.sleep(1000)
         assertFalse(Env.notifications().any { it.id == 2 })
     }
 

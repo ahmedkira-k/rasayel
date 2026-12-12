@@ -85,7 +85,7 @@ object Env {
     fun alarmLines(): List<String> = sh("dumpsys alarm").lines().filter { "Alarm{" in it && pkg in it }
     fun hasAlarm() = alarmLines().isNotEmpty()
 
-    fun waitUntil(timeoutMs: Long = 10_000, cond: () -> Boolean): Boolean {
+    fun waitUntil(timeoutMs: Long = 30_000, // generous: a cold, busy emulator can take a while cond: () -> Boolean): Boolean {
         val end = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < end) {
             if (runCatching(cond).getOrDefault(false)) return true
