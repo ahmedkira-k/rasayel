@@ -11,23 +11,23 @@ Daemon will be stopped at the end of the build
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
 > Task :app:packageDebugResources
-> Task :app:mergeDebugResources
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
+> Task :app:mergeDebugResources
 > Task :app:parseDebugLocalResources
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
-> Task :app:preDebugUnitTestBuild
+> Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebug
+> Task :app:preDebugUnitTestBuild
 > Task :app:javaPreCompileDebugUnitTest
 > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
 > Task :app:mergeDebugShaders
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
-> Task :app:processDebugManifestForPackage
-> Task :app:compressDebugAssets
 > Task :app:desugarDebugFileDependencies
+> Task :app:compressDebugAssets
 > Task :app:mergeDebugJniLibFolders
 > Task :app:checkDebugDuplicateClasses
 > Task :app:mergeDebugNativeLibs
@@ -51,28 +51,29 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:checkReleaseDuplicateClasses
 > Task :app:generateReleaseBuildConfig
 > Task :app:extractReleaseNativeSymbolTables
+> Task :app:checkReleaseAarMetadata
 > Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
 > Task :app:generateReleaseResValues
-> Task :app:checkReleaseAarMetadata
 > Task :app:mapReleaseSourceSetPaths
 > Task :app:generateReleaseResources
 > Task :app:packageReleaseResources
 > Task :app:parseReleaseLocalResources
 > Task :app:createReleaseCompatibleScreenManifests
 > Task :app:extractDeepLinksRelease
+> Task :app:mergeReleaseResources
 > Task :app:processReleaseMainManifest
 > Task :app:processReleaseManifest
-> Task :app:processReleaseManifestForPackage
 > Task :app:javaPreCompileRelease
-> Task :app:mergeReleaseResources
+> Task :app:processReleaseManifestForPackage
 > Task :app:mergeReleaseArtProfile
+> Task :app:processReleaseResources
 > Task :app:extractProguardFiles
 > Task :app:mergeReleaseStartupProfile
 > Task :app:mergeReleaseShaders
 > Task :app:compileReleaseShaders NO-SOURCE
 > Task :app:generateReleaseAssets UP-TO-DATE
 > Task :app:mergeReleaseAssets
-> Task :app:processReleaseResources
+> Task :app:mergeExtDexDebug
 > Task :app:compressReleaseAssets
 > Task :app:extractReleaseVersionControlInfo
 > Task :app:collectReleaseDependencies
@@ -81,32 +82,31 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:writeReleaseSigningConfigVersions
 > Task :app:configureReleaseDependencies
 > Task :app:parseReleaseIntegrityConfig
-> Task :app:mergeExtDexDebug
-
-> Task :app:compileReleaseKotlin
-w: file:///home/runner/work/rasayel/rasayel/android/app/src/main/java/io/github/ahmedkirak/rasayel/MainActivity.kt:597:27 'val Icons.Filled.KeyboardArrowLeft: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.KeyboardArrowLeft.
 
 > Task :app:compileDebugKotlin
+w: file:///home/runner/work/rasayel/rasayel/android/app/src/main/java/io/github/ahmedkirak/rasayel/MainActivity.kt:597:27 'val Icons.Filled.KeyboardArrowLeft: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.KeyboardArrowLeft.
+
+> Task :app:compileReleaseKotlin
 w: file:///home/runner/work/rasayel/rasayel/android/app/src/main/java/io/github/ahmedkirak/rasayel/MainActivity.kt:597:27 'val Icons.Filled.KeyboardArrowLeft: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.KeyboardArrowLeft.
 
 > Task :app:compileReleaseJavaWithJavac
 > Task :app:compileDebugJavaWithJavac
 > Task :app:processDebugJavaRes
-> Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:dexBuilderDebug
 > Task :app:mergeDebugGlobalSynthetics
 > Task :app:mergeProjectDexDebug
 > Task :app:mergeReleaseGeneratedProguardFiles
 > Task :app:processReleaseJavaRes
-> Task :app:mergeReleaseJavaResource
-> Task :app:mergeDebugJavaResource
-> Task :app:expandReleaseArtProfileWildcards
 > Task :app:compileDebugUnitTestKotlin
-> Task :app:generateReleaseLintVitalReportModel
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
+> Task :app:mergeDebugJavaResource
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:mergeReleaseJavaResource
 > Task :app:testDebugUnitTest
+> Task :app:generateReleaseLintVitalReportModel
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
@@ -126,15 +126,15 @@ w: file:///home/runner/work/rasayel/rasayel/android/app/src/main/java/io/github/
 > Task :app:produceReleaseBundleIdeListingFile
 > Task :app:createReleaseBundleListingFileRedirect
 > Task :app:bundleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797083893880.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797086610306.json
 
-BUILD SUCCESSFUL in 2m 19s
+BUILD SUCCESSFUL in 1m 53s
 100 actionable tasks: 100 executed
 total 1572
-drwxr-xr-x 3 runner runner    4096 Dec 12 14:00 .
-drwxr-xr-x 4 runner runner    4096 Dec 12 14:00 ..
--rw-r--r-- 1 runner runner 1593148 Dec 12 14:00 app-release-unsigned.apk
-drwxr-xr-x 4 runner runner    4096 Dec 12 14:00 baselineProfiles
--rw-r--r-- 1 runner runner     730 Dec 12 14:00 output-metadata.json
+drwxr-xr-x 3 runner runner    4096 Dec 12 14:45 .
+drwxr-xr-x 4 runner runner    4096 Dec 12 14:45 ..
+-rw-r--r-- 1 runner runner 1593148 Dec 12 14:45 app-release-unsigned.apk
+drwxr-xr-x 4 runner runner    4096 Dec 12 14:45 baselineProfiles
+-rw-r--r-- 1 runner runner     730 Dec 12 14:45 output-metadata.json
 V2 Signer: certificate SHA-256 digest: c2f2a675c6c713cdb55b8fe352850baf5de71dbc677e74f7e8cfbec4415c4dbe
 release key: OK
