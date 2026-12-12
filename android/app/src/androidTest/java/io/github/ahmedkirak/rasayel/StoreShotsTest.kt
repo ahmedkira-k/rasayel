@@ -24,7 +24,8 @@ import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 
 /**
- * Google Play phone screenshots, taken on the real screens. Skipped in normal test runs:
+ * Google Play phone screenshots, taken on the real screens. The number in each file name
+ * is its place on the store page (Play shows at most 8). Skipped in normal test runs:
  * .github/workflows/store-screenshots.yml runs it with the instrumentation argument storeShots=1
  * and pulls the PNGs from /data/local/tmp/shots (the shell user writes there, and the files
  * outlive the app being uninstalled at the end of the run).
@@ -68,61 +69,52 @@ class StoreShotsTest {
 
         // 1. home
         text("آياتي").assertExists()
-        shot("01_home")
+        shot("1_home")
 
-        // 2. one verse, 3. sharing it as a picture
+        // 3. one verse, 4. sharing it as a picture
         val first = Env.store().catalog.verses.first().id
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("شيل"))
         compose.onAllNodesWithText(label(first)).onFirst().performClick()
         compose.onNodeWithContentDescription("شارك").assertExists()
-        shot("02_verse")
+        shot("3_verse")
         compose.onNodeWithContentDescription("شارك").performClick()
         text("شارك الآية كصورة").assertExists()
         Thread.sleep(600) // the sheet slides up
-        shot("03_share")
+        shot("4_share")
         Env.sh("input keyevent KEYCODE_BACK") // closes the sheet
         compose.waitUntil(5_000) { compose.onAllNodesWithText("شارك الآية كصورة").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithContentDescription("رجوع").performClick()
 
-        // 4. search by words, 5. pick an ayah and preview how it arrives
+        // 5. search by words, 6. pick an ayah and preview how it arrives
         compose.onNodeWithText("أضف آية", useUnmergedTree = true).performClick()
         compose.onNode(hasSetTextAction()).performTextInput("فإني قريب")
         text("آيات فيها «فإني قريب»").assertExists()
         Espresso.closeSoftKeyboard()
-        shot("04_search")
+        shot("5_search")
         compose.onNode(hasText("البقرة · 186")).performClick()
         text("كده هتوصلك").performScrollTo()
-        shot("05_pick")
+        shot("6_pick")
         compose.onNodeWithContentDescription("رجوع").performClick()
         compose.onNodeWithContentDescription("رجوع").performClick()
 
-        // 6. settings: fixed times (debug builds add a test chip to the interval list)
+        // 7. settings: fixed times (debug builds add a test chip to the interval list)
         compose.onNodeWithContentDescription("الإعدادات").performClick()
         text("مواعيد").performClick()
         text("كل يوم في المواعيد دي").assertExists()
-        shot("06_settings")
+        shot("7_settings")
 
-        // 7. dark theme on the home screen
+        // 8. dark theme on the home screen
         text("غامق").performScrollTo().performClick()
         compose.onNodeWithContentDescription("رجوع").performClick()
         text("آياتي").assertExists()
-        shot("07_home_dark")
+        shot("8_home_dark")
 
-        // 8. the verse as a notification
-        Notifier.showVerse(Env.ctx, "94:5-6")
-        Env.awaitVerseNotification()
-        Env.sh("cmd statusbar expand-notifications")
-        Thread.sleep(1500)
-        Env.sh("screencap -p $dir/08_notification.png")
-        Env.sh("cmd statusbar collapse")
-        Env.nm.cancelAll()
-
-        // 9. the pop-up over the home screen
+        // 2 (taken last). the pop-up over the home screen
         Env.sh("input keyevent KEYCODE_HOME")
         Thread.sleep(1500)
         Popup.show(Env.ctx, "13:28", "light", 20)
         Thread.sleep(1200)
-        Env.sh("screencap -p $dir/09_popup.png")
+        Env.sh("screencap -p $dir/2_popup.png")
         Thread.sleep(500)
         Env.sh("am broadcast -a com.android.systemui.demo -e command exit")
     }

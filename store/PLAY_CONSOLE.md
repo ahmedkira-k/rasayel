@@ -43,7 +43,7 @@
 
 - **الإنجليزي:** من Store listing ← Manage translations ← Add your own translation ← English (United States)، وحط نصوص `en-US`. الصور بتتاخد من العربي.
 - **الأيقونة وصورة الغلاف** بيتعملوا من جديد بـ `python tools/make_store_art.py`.
-- **السكرينشوتس** بتتعمل من الأبلكيشن نفسه على إيميوليتور: Actions ← store-screenshots ← Run workflow، وتنزل من الـ artifact.
+- **السكرينشوتس** (8، بالترتيب اللي في أسماء الملفات) بتتعمل من الأبلكيشن نفسه على إيميوليتور بالعربي بـ `StoreShotsTest`. أي PR بيغيّر الاختبار ده بيصوّرها من جديد ويحطها في الفولدر، ومن Actions ← store-screenshots ← Run workflow بتنزل كـ artifact.
 - **App category:** Lifestyle (البديل: Books & Reference).
 - **Contact details:** إيميل للتواصل **إجباري وبيظهر للناس**. اختار إيميل تحب يبقى عام. الموقع (اختياري): `https://github.com/ahmedkira-k/rasayel`.
 
