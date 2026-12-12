@@ -41,7 +41,7 @@ class OpenFromNotificationTest {
 
     @Test fun tcN03_theRealNotificationTapOpensTheVerse() {
         Notifier.showVerse(Env.ctx, "2:186#5-6")
-        val n = Env.verseNotification()!!.notification
+        val n = Env.awaitVerseNotification()!!.notification
         ActivityScenario.launch(MainActivity::class.java).use {
             n.contentIntent.send()
             compose.waitUntil(5_000) {
