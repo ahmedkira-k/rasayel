@@ -41,7 +41,11 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
-          target: google_apis
+          # Plain Android, no Google apps: the app uses no Google services, and on the
+          # google_apis image the Google app's boot receivers could hold the system's
+          # broadcast queue for minutes after a reboot, so BOOT_COMPLETED,
+          # MY_PACKAGE_REPLACED and the exact-alarm grant never reached the app in time.
+          target: default
           arch: x86_64
           profile: pixel_6
           disable-animations: true
