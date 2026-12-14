@@ -35,6 +35,9 @@ jobs:
           KEY_ALIAS: rasayel
           KEY_PASSWORD: ${{ secrets.RELEASE_PASSPHRASE }}
         run: |
+          # Same versionCode scheme as the builds from main, so a tag build installs over them.
+          export APP_VERSION_CODE="$(bash ../.github/scripts/version-code.sh)"
+          echo "versionCode $APP_VERSION_CODE"
           gradle --no-daemon testReleaseUnitTest assembleRelease bundleRelease
           apk=app/build/outputs/apk/release/app-release.apk
           aab=app/build/outputs/bundle/release/app-release.aab
