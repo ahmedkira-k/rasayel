@@ -9,6 +9,9 @@ val appVersion: String = (System.getenv("APP_VERSION") ?: "0.0.1").removePrefix(
 val (vMajor, vMinor, vPatch) = appVersion.split(".").map { it.toIntOrNull() ?: 0 }.let {
     Triple(it.getOrElse(0) { 0 }, it.getOrElse(1) { 0 }, it.getOrElse(2) { 0 })
 }
+// CI sets APP_VERSION_CODE (minutes since 2025-01-01, see .github/scripts/version-code.sh)
+// so every CI build, from a merge to main or a tag, installs over the one before it.
+val appVersionCode: Int? = System.getenv("APP_VERSION_CODE")?.toIntOrNull()
 val dataDir = rootDir.parentFile.resolve("data")
 
 android {
@@ -19,7 +22,7 @@ android {
         applicationId = "app.rasayel" // final: never change after the first release
         minSdk = 26
         targetSdk = 36
-        versionCode = vMajor * 10000 + vMinor * 100 + vPatch
+        versionCode = appVersionCode ?: (vMajor * 10000 + vMinor * 100 + vPatch)
         versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

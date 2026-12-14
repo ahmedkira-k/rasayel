@@ -8,7 +8,7 @@
 ## التنزيل
 
 - **آخر نسخة تجريبية:** صفحة [Releases → preview](../../releases/tag/preview)
-  - Android: `rasayel-preview.apk` (فعّل «التثبيت من مصادر غير معروفة» للمتصفح)
+  - Android: `rasayel-preview.apk` موقّعة release، بتتبني مع كل merge على main وبتتثبت فوق اللي قبلها (فعّل «التثبيت من مصادر غير معروفة» للمتصفح)
   - Windows: `Rasayel-windows-preview.zip` ← فك الضغط وشغّل `Rasayel.exe`
     (Windows ممكن يحذّر لأن البرنامج مش موقّع: More info ← Run anyway)
 
