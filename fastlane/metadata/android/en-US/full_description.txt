@@ -1,0 +1,22 @@
+Rasayel ("messages") sends you a verse of the Holy Quran in a simple notification, at the times you choose.
+
+No internet, no ads, no accounts. The app does not even ask for the internet permission: everything stays on your phone.
+
+What it does:
+• A ready list of selected verses that you can trim or add to.
+• Add a single ayah, a run of ayat, or part of an ayah.
+• Search by words from the verse, or pick the surah and ayah number.
+• Your schedule: every fixed interval with quiet hours, fixed times every day, or random times inside a window you set.
+• Get the verse as a notification, or as a small card over the screen if you like (optional).
+• Share a verse as a picture in Quranic script, in 11 calm designs to pick from (moonlit night, dawn, calm sea, old paper…), or as text.
+• Light and dark themes.
+
+The app is in Arabic. The Quran text comes from the Tanzil project, unchanged, set in the Amiri Quran font.
+
+Permissions and why:
+• Notifications: to show the verse.
+• Run at startup: to book the next reminder after a restart.
+• Exact alarms (optional): so a reminder arrives right on time; without it, it arrives close to the time.
+• Display over other apps (optional): only for the on-screen card.
+
+Rasayel is open source (GPL-3.0) and non-profit. Code on GitHub: ahmedkira-k/rasayel
