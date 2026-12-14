@@ -22,38 +22,56 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
-      - name: Test + build debug APK
+      - name: Test + build debug APK (separate ".debug" app)
         working-directory: android
         env: { APP_VERSION: "0.0.${{ github.run_number }}" }
         run: |
           set -o pipefail
           gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease bundleRelease 2>&1 | tee ../android.log
-          cp app/build/outputs/apk/debug/app-debug.apk ../rasayel-preview.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../rasayel-debug.apk
           ls -la app/build/outputs/apk/release/ | tee -a ../android.log
-      - name: Check the release key works (once the secret is set)
-        if: github.event_name != 'pull_request'
+      - name: Build the release-signed APK (installs over the last one)
+        id: signed
         working-directory: android
         env:
           RELEASE_PASSPHRASE: ${{ secrets.RELEASE_PASSPHRASE }}
-          APP_VERSION: "0.0.${{ github.run_number }}"
           KEY_ALIAS: rasayel
         run: |
-          if [ -z "$RELEASE_PASSPHRASE" ]; then echo "release key: secret not set yet" | tee -a ../android.log; exit 0; fi
+          set -o pipefail
+          if [ -z "$RELEASE_PASSPHRASE" ]; then
+            # Pull requests from forks get no secrets; a push to main must have it.
+            if [ "${{ github.event_name }}" = "pull_request" ]; then echo "release key: no secret here, skipped" | tee -a ../android.log; exit 0; fi
+            echo "::error::RELEASE_PASSPHRASE secret is missing" | tee -a ../android.log; exit 1
+          fi
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in release.keystore.enc -out "$RUNNER_TEMP/r.keystore" -pass env:RELEASE_PASSPHRASE
+          export APP_VERSION="main.${{ github.run_number }}+${GITHUB_SHA::7}"
+          export APP_VERSION_CODE="$(bash ../.github/scripts/version-code.sh)"
           KEYSTORE_FILE="$RUNNER_TEMP/r.keystore" KEYSTORE_PASSWORD="$RELEASE_PASSPHRASE" KEY_PASSWORD="$RELEASE_PASSPHRASE" \
-            gradle --no-daemon -q assembleRelease
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -i "SHA-256" | tee -a ../android.log
-          echo "release key: OK" | tee -a ../android.log
+            gradle --no-daemon -q assembleRelease 2>&1 | tee -a ../android.log
           rm -f "$RUNNER_TEMP/r.keystore"
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk" | grep -i "SHA-256" | tee -a ../android.log
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep "^package:" "$RUNNER_TEMP/badging.txt" | tee -a ../android.log
+          cp "$apk" ../rasayel-preview.apk
+          echo "version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$APP_VERSION_CODE" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
-        with: { name: rasayel-android-debug, path: rasayel-preview.apk }
-      - name: Publish to the "preview" release
+        with: { name: rasayel-android-debug, path: rasayel-debug.apk }
+      - uses: actions/upload-artifact@v4
+        if: steps.signed.outputs.version != ''
+        with: { name: rasayel-android-release, path: rasayel-preview.apk }
+      - name: Publish the release APK to the "preview" release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release view preview >/dev/null 2>&1 || gh release create preview --prerelease --title "Preview (آخر نسخة تجريبية)" \
             --notes "نسخة تجريبية بتتحدث تلقائي مع كل تعديل. للتجربة بس."
           gh release upload preview rasayel-preview.apk --clobber
+          gh release edit preview --notes "آخر نسخة بعد كل merge على main، موقّعة release وبتتثبت فوق اللي قبلها.
+          النسخة: ${{ steps.signed.outputs.version }} (versionCode ${{ steps.signed.outputs.code }})
+          الـ commit: ${GITHUB_SHA::7}
+          تحميل مباشر: ${{ github.server_url }}/${{ github.repository }}/releases/download/preview/rasayel-preview.apk"
       - name: Report
         if: always() && github.event_name != 'pull_request'
         env: { GH_TOKEN: "${{ github.token }}" }

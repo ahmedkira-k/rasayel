@@ -64,6 +64,24 @@ class ShareCardTest {
         }
     }
 
+    /** The sea design leaves the least room (the verse stays above the horizon), so every catalog verse must fit there too. */
+    @Test fun tcH09_everyCatalogVerseStaysAboveTheSea() {
+        for (v in Env.store().catalog.verses) {
+            val ref = VerseRef.parse(v.id)
+            val rows = textRows(card(ShareCard.Style.SEA, q.text(ref), q.label(ref)), card(ShareCard.Style.SEA, "", q.label(ref)))
+            assertTrue("${v.id}: nothing drawn", rows.isNotEmpty())
+            assertTrue("${v.id}: text cut at the top", rows.first() > 20 * u)
+            assertTrue("${v.id}: runs into the sea (${rows.last()})", rows.last() < 395 * u)
+        }
+    }
+
+    @Test fun tcH10_sameCardEveryTime() {
+        for (s in ShareCard.Style.entries) {
+            val a = card(s, short); val b = card(s, short)
+            assertTrue("$s: two draws differ", textRows(a, b).isEmpty())
+        }
+    }
+
     @Test fun tcH04_writesAFullSizePng() {
         val f = ShareCard.write(ctx, ShareCard.Style.NIGHT, short, "الرعد · 28")
         assertTrue(f.length() > 10_000)
