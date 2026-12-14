@@ -53,7 +53,7 @@ import androidx.core.content.FileProvider
 import java.io.File
 
 /**
- * The verse as a story-size picture (1080 x 1920) in one of four calm designs, drawn in code
+ * The verse as a story-size picture (1080 x 1920) in one of eleven calm designs, drawn in code
  * (no image files, so the app stays small). Coordinates below are in a 360 x 640 design grid.
  */
 object ShareCard {
@@ -61,16 +61,34 @@ object ShareCard {
     const val H = 1920
 
     enum class Style(val key: String, val title: String) {
-        PAPER("paper", "ورق"), NIGHT("night", "ليل"), SKY("sky", "سما ورمل"), GREEN("green", "أخضر هادي")
+        PAPER("paper", "ورق"), NIGHT("night", "ليل"), SKY("sky", "سما ورمل"), GREEN("green", "أخضر هادي"),
+        PARCHMENT("parchment", "ورق قديم"), DAWN("dawn", "فجر"), DUNES("dunes", "كثبان"), MOON("moon", "ليلة قمر"),
+        OLIVE("olive", "غصن زيتون"), WATERCOLOUR("watercolour", "ألوان مية"), SEA("sea", "بحر هادي"),
     }
 
-    private class Look(val bg: Int, val verse: Int, val label: Int, val brand: Int, val dot: Int)
+    /** Colours of a design, the band the verse sits in (top..bottom in design units), and an optional soft glow behind the text. */
+    private class Look(
+        val bg: Int, val verse: Int, val label: Int, val brand: Int, val dot: Int,
+        val top: Float = 40f, val bottom: Float = 560f, val glow: Int = 0, val glowR: Float = 0f, val orn: Boolean = false,
+    )
 
     private fun look(s: Style) = when (s) {
         Style.PAPER -> Look(0xFFF6F3EC.toInt(), 0xFF0B4D3C.toInt(), 0xFFB8892E.toInt(), 0xFF6E6A61.toInt(), 0xFF0F6B53.toInt())
         Style.NIGHT -> Look(0xFF0D1A16.toInt(), 0xFFF6E3B5.toInt(), 0xFF74D6B1.toInt(), 0xFFB4BDB8.toInt(), 0xFFE3BD62.toInt())
         Style.SKY -> Look(0xFFE7EEF0.toInt(), 0xFF2E4A52.toInt(), 0xFF7A8E93.toInt(), 0xFF8A7E6A.toInt(), 0xFF2E4A52.toInt())
         Style.GREEN -> Look(0xFFDCE6DA.toInt(), 0xFF24432F.toInt(), 0xFF5D7A62.toInt(), 0xFF3F5C46.toInt(), 0xFF24432F.toInt())
+        Style.PARCHMENT -> Look(0xFFF1E6CF.toInt(), 0xFF123F31.toInt(), 0xFF9A7333.toInt(), 0xFF7D6A4A.toInt(), 0xFF0F6B53.toInt(), orn = true)
+        Style.DAWN -> Look(0xFFE9E2DA.toInt(), 0xFF2C3E36.toInt(), 0xFF8A6A3A.toInt(), 0xFFEEF1E8.toInt(), 0xFFE7C27A.toInt(),
+            bottom = 440f, glow = 0xB3FFF6E8.toInt(), glowR = 5f)
+        Style.DUNES -> Look(0xFFF1E2CB.toInt(), 0xFF4A3222.toInt(), 0xFF8C6237.toInt(), 0xFFFBEBD2.toInt(), 0xFFFBEBD2.toInt(),
+            bottom = 440f, glow = 0x99FFF4E2.toInt(), glowR = 5f)
+        Style.MOON -> Look(0xFF0C2630.toInt(), 0xFFF4E8C8.toInt(), 0xFFD9B866.toInt(), 0xFFAFC2BB.toInt(), 0xFFD9B866.toInt(),
+            top = 150f, bottom = 540f, glow = 0x73000000, glowR = 7f)
+        Style.OLIVE -> Look(0xFFF4F1E8.toInt(), 0xFF24412F.toInt(), 0xFF8C7A45.toInt(), 0xFF5F6F57.toInt(), 0xFF4F5E35.toInt(),
+            top = 70f, bottom = 520f)
+        Style.WATERCOLOUR -> Look(0xFFFBF8F1.toInt(), 0xFF1D4637.toInt(), 0xFF9C7B3D.toInt(), 0xFF5E7A6C.toInt(), 0xFF1D4637.toInt())
+        Style.SEA -> Look(0xFFF1EADD.toInt(), 0xFF2A4549.toInt(), 0xFF7E6A49.toInt(), 0xFFE9F0EE.toInt(), 0xFFF3DDB0.toInt(),
+            bottom = 380f, glow = 0x99FFF8EE.toInt(), glowR = 5f)
     }
 
     /** The background colour of a design (tests use it to check that something was drawn on top). */
@@ -103,20 +121,20 @@ object ShareCard {
         val pad = 44 * u
         val width = (w - 2 * pad).toInt()
 
-        val lp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif; color = lk.label; textSize = 22 * u }
+        val lp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif; color = lk.label; textSize = 22 * u; halo(lk, u) }
         val lab = layout("﴿ $label ﴾", lp, width)
-        val orn = if (style == Style.PAPER) layout("۞", TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        val orn = if (style == Style.PAPER || lk.orn) layout("۞", TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = quran; color = lk.label; textSize = 30 * u
         }, width) else null
         val gap = 14 * u
 
         // The free space: below the top margin, above the app name at the bottom.
-        val top = 40 * u
-        val bottom = h - 80 * u
+        val top = lk.top * u
+        val bottom = lk.bottom * u
         val room = bottom - top - (orn?.height?.plus(gap) ?: 0f) - gap - lab.height
 
         // Verse: start at the design size and shrink until it fits (the longest ayah, 2:282, needs ~10).
-        val vp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = quran; color = lk.verse }
+        val vp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = quran; color = lk.verse; halo(lk, u) }
         var size = 38 * u
         var verse: StaticLayout
         while (true) {
@@ -144,6 +162,11 @@ object ShareCard {
         fill.color = lk.dot
         c.drawCircle(x0 + tw + 10 * u + r, base - 7 * u, r, fill)
         return bmp
+    }
+
+    /** A soft light (or shadow) behind the text, so it reads well over a picture. */
+    private fun TextPaint.halo(lk: Look, u: Float) {
+        if (lk.glow != 0) setShadowLayer(lk.glowR * u, 0f, 0f, lk.glow)
     }
 
     private fun layout(t: String, p: TextPaint, width: Int): StaticLayout =
@@ -177,6 +200,13 @@ object ShareCard {
                 circle(50f, 50f, 110f, 0xFFCBDAC8)
                 circle(280f, 580f, 140f, 0xFFC3D4BF)
             }
+            Style.PARCHMENT -> ShareArt(c, u).parchment()
+            Style.DAWN -> ShareArt(c, u).dawn()
+            Style.DUNES -> ShareArt(c, u).dunes()
+            Style.MOON -> ShareArt(c, u).moon()
+            Style.OLIVE -> ShareArt(c, u).olive()
+            Style.WATERCOLOUR -> ShareArt(c, u).watercolour()
+            Style.SEA -> ShareArt(c, u).sea()
         }
     }
 
