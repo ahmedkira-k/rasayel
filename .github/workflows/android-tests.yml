@@ -52,8 +52,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           working-directory: android
           # each line runs on its own: keep logic in the scripts
+          # The device log goes to a file, printed below if anything fails. timeout_msec makes a
+          # stuck test fail with its name after 5 minutes instead of using up the 40-minute step.
           script: |
-            gradle --no-daemon connectedDebugAndroidTest || touch ../instrumented-failed
+            adb logcat -c
+            nohup adb logcat -v time TestRunner:I DeviceIdleController:I AlarmManager:W ActivityManager:W AndroidRuntime:E Rasayel:V '*:S' > ../device.log 2>&1 &
+            gradle --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.timeout_msec=300000 || touch ../instrumented-failed
             bash ../.github/scripts/android-e2e.sh app/build/outputs/apk/debug/app-debug.apk || touch ../e2e-failed
       - name: Result
         if: always()
@@ -61,6 +65,9 @@ jobs:
           [ -f instrumented-failed ] && echo "::error::instrumented tests failed (see the report artifact)"
           [ -f e2e-failed ] && echo "::error::end-to-end script failed (see the log above)"
           [ ! -f instrumented-failed ] && [ ! -f e2e-failed ]
+      - name: Device log (last 300 lines)
+        if: failure()
+        run: tail -n 300 device.log 2>/dev/null || echo "no device log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
