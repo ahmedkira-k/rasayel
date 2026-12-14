@@ -1,8 +1,9 @@
 name: store-screenshots
 # Google Play phone screenshots from the real app on an emulator (1080x1920, Arabic locale).
-# Runs StoreShotsTest, which normal test runs skip. On a pull request it commits the PNGs to
-# fastlane/metadata/android/ar/images/phoneScreenshots on that branch; a manual run only
-# uploads them as the "store-screenshots" artifact.
+# Runs StoreShotsTest, which normal test runs skip, and uploads the PNGs as the
+# "store-screenshots" artifact. Run by hand (Actions -> store-screenshots -> Run workflow)
+# on a branch other than main, it also commits them to
+# fastlane/metadata/android/ar/images/phoneScreenshots on that branch.
 on:
   workflow_dispatch:
   pull_request:
@@ -71,8 +72,8 @@ jobs:
             shots/*.png
             android/app/build/reports/androidTests/connected
           if-no-files-found: ignore
-      - name: Commit the screenshots to the PR branch
-        if: github.event_name == 'pull_request'
+      - name: Commit the screenshots to the branch
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
         run: |
           dest=fastlane/metadata/android/ar/images/phoneScreenshots
           rm -f "$dest"/*.png && mkdir -p "$dest" && cp shots/*.png "$dest"/

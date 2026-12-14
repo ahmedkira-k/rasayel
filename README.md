@@ -49,7 +49,8 @@ pyw -m rasayel
 
 ### الـ Release
 
-`git tag v1.0.0 && git push --tags` ← APK موقّع + zip للويندوز على صفحة Releases.
+من GitHub (حتى من الموبايل): Actions ← release ← Run workflow ← اكتب رقم النسخة (مثلًا `1.0.0`) ← APK موقّع + AAB لـ Google Play + zip للويندوز على صفحة Releases، والـ tag بيتعمل لوحده.
+أو من الكمبيوتر: `git tag v1.0.0 && git push --tags`. خطوات Google Play كلها في [`store/PLAY_CONSOLE.md`](store/PLAY_CONSOLE.md).
 
 مفتاح التوقيع متشفّر في `android/release.keystore.enc` (AES-256)، وبيتفتح في الـ CI بـ secret واحد: `RELEASE_PASSPHRASE`.
 بصمة الشهادة (SHA-256): `C2:F2:A6:75:C6:C7:13:CD:B5:5B:8F:E3:52:85:0B:AF:5D:E7:1D:BC:67:7E:74:F7:E8:CF:BE:C4:41:5C:4D:BE`

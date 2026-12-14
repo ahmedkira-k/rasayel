@@ -8,7 +8,7 @@ What it does:
 • Search by words from the verse, or pick the surah and ayah number.
 • Your schedule: every fixed interval with quiet hours, fixed times every day, or random times inside a window you set.
 • Get the verse as a notification, or as a small card over the screen if you like (optional).
-• Share a verse as a picture in calm Quranic designs, or as text.
+• Share a verse as a picture in Quranic script, in 11 calm designs to pick from (moonlit night, dawn, calm sea, old paper…), or as text.
 • Light and dark themes.
 
 The app is in Arabic. The Quran text comes from the Tanzil project, unchanged, set in the Amiri Quran font.

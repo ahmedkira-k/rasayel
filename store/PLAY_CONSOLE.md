@@ -1,12 +1,13 @@
 # رسايل على Google Play: كل الإجابات جاهزة
 
-الملف ده فيه كل اللي Play Console هيسأل عليه، بالترتيب اللي هيظهرلك. اتراجع على صفحات جوجل نفسها يوم 12 ديسمبر 2026 (اللينكات تحت).
+الملف ده فيه كل اللي Play Console هيسأل عليه، بالترتيب اللي هيظهرلك. اتراجع على صفحات جوجل نفسها يوم 12 ديسمبر 2026، واتراجع تاني يوم 14 ديسمبر (اللينكات تحت).
 
 ## 0) قبل ما تبدأ
 
 - **الكود جاهز من ناحية جوجل:** `targetSdk = 36`، وده المطلوب لأي أبلكيشن جديد من 31 أغسطس 2026.
 - **مفيش مكتبات native**، فشرط الـ 16 KB page size مش بيأثر.
-- **ملف الرفع:** `git tag v1.0.0 && git push --tags` ← الـ CI بيطلّع `rasayel-v1.0.0.aab` موقّع على صفحة Releases. ده اللي بيترفع على Play.
+- **ملف الرفع (من الموبايل):** في GitHub افتح Actions ← release ← Run workflow، سيب الفرع main واكتب `1.0.0` ودوس Run. لما يخلص أخضر (حوالي 10 دقايق) هتلاقي في Releases ← `v1.0.0` الملف `rasayel-v1.0.0.aab` موقّع، وده اللي بيترفع على Play. الـ workflow بيعمل الـ tag والـ Release لوحده.
+- **كل رفعة بعد كده رقم أكبر:** `1.0.1` ثم `1.0.2`… والـ versionCode بيزيد لوحده (دقايق من 2025)، فمفيش حاجة تتظبط بإيدك.
 - **مفيش AD_ID ولا INTERNET** في الـ manifest، فإجابات الإعلانات والبيانات كلها «لأ».
 
 ## 1) إنشاء الأبلكيشن (Create app)
@@ -43,15 +44,15 @@
 
 - **الإنجليزي:** من Store listing ← Manage translations ← Add your own translation ← English (United States)، وحط نصوص `en-US`. الصور بتتاخد من العربي.
 - **الأيقونة وصورة الغلاف** بيتعملوا من جديد بـ `python tools/make_store_art.py`.
-- **السكرينشوتس** (8، بالترتيب اللي في أسماء الملفات) بتتعمل من الأبلكيشن نفسه على إيميوليتور بالعربي بـ `StoreShotsTest`. أي PR بيغيّر الاختبار ده بيصوّرها من جديد ويحطها في الفولدر، ومن Actions ← store-screenshots ← Run workflow بتنزل كـ artifact.
+- **السكرينشوتس** (8، بالترتيب اللي في أسماء الملفات) بتتعمل من الأبلكيشن نفسه على إيميوليتور بالعربي بـ `StoreShotsTest`. من Actions ← store-screenshots ← Run workflow على أي فرع غير main بتتصوّر من جديد وتتحط في الفولدر على الفرع ده، وكمان بتنزل كـ artifact.
 - **App category:** Lifestyle (البديل: Books & Reference).
 - **Contact details:** إيميل للتواصل **إجباري وبيظهر للناس**. اختار إيميل تحب يبقى عام. الموقع (اختياري): `https://github.com/ahmedkira-k/rasayel`.
 
 ## 4) App content (محتوى الأبلكيشن)
 
 ### Privacy policy
-- **بعد ما PR #7 يتدمج وتفعّل GitHub Pages (main، فولدر `/docs`):** `https://ahmedkira-k.github.io/rasayel/privacy.html`
-- **لحد ده ما يحصل، ده لينك عام شغال دلوقتي:** `https://github.com/ahmedkira-k/rasayel/blob/main/docs/privacy.md`
+- `https://ahmedkira-k.github.io/rasayel/privacy.html`
+- بيشتغل بعد ما PR #7 يتدمج وتفعّل GitHub Pages: Settings ← Pages ← Source: Deploy from a branch ← `main` و`/docs` ← Save. افتح اللينك واتأكد إنه فاتح قبل ما تحطه.
 
 ### App access
 All functionality is available without any access restrictions.
@@ -111,7 +112,7 @@ No (مش بنستخدمه، ومفيش مكتبة إعلانات).
 
 1. Testing ← Closed testing ← Create track (أو استخدم Alpha الجاهز).
 2. Testers: Email list باسم «رسايل تسترز» وحط فيها إيميلات Gmail بتاعة الناس.
-3. Create release ← ارفع `rasayel-v1.0.0.aab` ← اسم الريليز `1.0.0`.
+3. Create release ← ارفع `rasayel-v1.0.0.aab` ← اسم الريليز `1.0.0`. (Play Console من الموبايل: افتحه في Chrome واختار Desktop site.)
 4. Release notes (`ar`):
    ```
    <ar>
@@ -123,6 +124,7 @@ No (مش بنستخدمه، ومفيش مكتبة إعلانات).
    ```
 5. Review release ← Start rollout to Closed testing. أول مراجعة ممكن تاخد كام يوم.
 6. انسخ لينك الانضمام (Copy link) وابعته للتسترز. التفاصيل في `store/CLOSED_TEST.md`.
+7. (اختياري، بيخلّي تقارير الكراش مقروءة) App bundle explorer ← اختار النسخة ← Downloads ← ReTrace mapping file ← ارفع `rasayel-v1.0.0-mapping.txt` من نفس صفحة الـ Release.
 
 ## المصادر (صفحات جوجل)
 

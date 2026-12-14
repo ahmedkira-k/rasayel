@@ -1,15 +1,49 @@
 name: release
-# Push a tag like v1.0.0 -> signed APK + AAB + Windows zip on a GitHub Release.
-# A tag with a dash (v0.9.0-test) builds the same signed files as workflow
-# artifacts only, for trying on a device: no GitHub Release is created.
+# Signed APK + AAB (for Google Play) + Windows zip on a GitHub Release, two ways:
+# - from a phone: Actions -> release -> Run workflow, type a version like 1.0.0.
+#   The workflow builds main and makes the tag v1.0.0 and its Release itself.
+# - or push a tag like v1.0.0 (also works when the tag is made with "Draft a new
+#   release" on GitHub: the files are then added to that Release).
+# A version with a dash (0.9.0-test) builds the same signed files as workflow
+# artifacts only, for trying on a device: no tag or GitHub Release is made by us.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, like 1.0.0 (becomes tag v1.0.0 on main). Must be new."
+        required: true
 permissions:
   contents: write
 jobs:
-  android:
+  meta:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT: ${{ inputs.version }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            tag="v${INPUT#v}"; tag="${tag// /}"
+            if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]]; then
+              echo "::error::version must look like 1.0.0 or 1.0.1 (got '$INPUT')"; exit 1
+            fi
+            if gh api "repos/${{ github.repository }}/git/ref/tags/$tag" >/dev/null 2>&1; then
+              echo "::error::tag $tag already exists: pick a new version"; exit 1
+            fi
+          else
+            tag="${{ github.ref_name }}"
+          fi
+          echo "tag=$tag" | tee -a "$GITHUB_OUTPUT"
+
+  android:
+    needs: meta
+    runs-on: ubuntu-latest
+    env: { TAG: "${{ needs.meta.outputs.tag }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,7 +63,7 @@ jobs:
         working-directory: android
         shell: bash
         env:
-          APP_VERSION: ${{ github.ref_name }}
+          APP_VERSION: ${{ needs.meta.outputs.tag }}
           KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
           KEYSTORE_PASSWORD: ${{ secrets.RELEASE_PASSPHRASE }}
           KEY_ALIAS: rasayel
@@ -44,16 +78,20 @@ jobs:
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
           # The AAB is signed with the same key, which becomes the Play "upload key".
           jarsigner -verify "$aab" | tee /dev/stderr | grep -q "jar verified"
-          cp "$apk" ../rasayel-${{ github.ref_name }}.apk
-          cp "$aab" ../rasayel-${{ github.ref_name }}.aab
+          cp "$apk" "../rasayel-$TAG.apk"
+          cp "$aab" "../rasayel-$TAG.aab"
+          # R8 mapping: Play Console takes it as the "deobfuscation file" for readable crash reports
+          cp app/build/outputs/mapping/release/mapping.txt "../rasayel-$TAG-mapping.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: apk
           path: |
             rasayel-*.apk
             rasayel-*.aab
+            rasayel-*-mapping.txt
 
   windows:
+    needs: meta
     runs-on: windows-latest
     defaults: { run: { shell: bash } }
     steps:
@@ -69,19 +107,28 @@ jobs:
             --collect-submodules winrt --collect-all windows_toasts --collect-all webview \
             rasayel_entry.py
       - shell: pwsh
-        run: Compress-Archive -Path windows/dist/Rasayel -DestinationPath Rasayel-windows-${{ github.ref_name }}.zip
+        run: Compress-Archive -Path windows/dist/Rasayel -DestinationPath Rasayel-windows-${{ needs.meta.outputs.tag }}.zip
       - uses: actions/upload-artifact@v4
         with: { name: win, path: "Rasayel-windows-*.zip" }
 
   publish:
-    needs: [android, windows]
-    if: ${{ !contains(github.ref_name, '-') }}
+    needs: [meta, android, windows]
+    if: ${{ !contains(needs.meta.outputs.tag, '-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with: { merge-multiple: true }
-      - env: { GH_TOKEN: "${{ github.token }}" }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.meta.outputs.tag }}
         run: |
+          files=(rasayel-*.apk rasayel-*.aab rasayel-*-mapping.txt Rasayel-windows-*.zip SHA256SUMS.txt)
           sha256sum rasayel-*.apk rasayel-*.aab Rasayel-windows-*.zip > SHA256SUMS.txt
-          gh release create "${{ github.ref_name }}" --repo "${{ github.repository }}" --generate-notes \
-            rasayel-*.apk rasayel-*.aab Rasayel-windows-*.zip SHA256SUMS.txt
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            # the Release was made on github.com together with its tag: add the files to it
+            gh release upload "$TAG" --repo "${{ github.repository }}" --clobber "${files[@]}"
+          else
+            # run from the Actions tab: this makes the tag on the commit that was built
+            gh release create "$TAG" --repo "${{ github.repository }}" --target "$GITHUB_SHA" \
+              --title "$TAG" --generate-notes "${files[@]}"
+          fi

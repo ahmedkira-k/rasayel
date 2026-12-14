@@ -1,7 +1,8 @@
 """Draws the Google Play icon (512x512) and feature graphic (1024x500).
 
-Both come from the launcher icon's own shapes (android/app/src/main/res/drawable/
-ic_launcher_*.xml) and the Amiri Quran font in data/fonts, so they match the app.
+Both come from the launcher icon's source picture (tools/art/icon-source.png, the
+same art as android/app/src/main/res/mipmap-*/ic_launcher_art.png) and the Amiri
+Quran font in data/fonts, so they match the app.
 Needs Pillow built with raqm (Arabic shaping): `pip install pillow`.
 
     python tools/make_store_art.py
@@ -13,59 +14,74 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "fastlane/metadata/android/ar/images"
 FONT = ROOT / "data/fonts/amiri_quran.ttf"
+SOURCE = ROOT / "tools/art/icon-source.png"
 
-GREEN = (31, 111, 84)         # ic_launcher_background
-DEEP = (11, 77, 60)           # Theme.kt deep green
-GOLD = (232, 199, 122)        # the star
+# the green tile inside icon-source.png (it has a white margin and rounded corners)
+TILE = (60, 58, 1194, 1202)          # x0, y0, x1, y1
+TOP, BOTTOM = (2, 66, 47), (0, 42, 28)  # the tile's own green, top to bottom
+GOLD = (232, 199, 122)
 WHITE = (255, 255, 255)
-SS = 4                        # supersampling, for smooth edges
-
-# ic_launcher_foreground.xml, viewport 108x108
-ENVELOPE = [(32, 42), (54, 28), (76, 42), (76, 74), (32, 74)]
-FLAP = [(32, 42), (54, 58), (76, 42), (76, 46), (54, 62), (32, 46)]
-STAR = [(54, 33), (55.8, 37.6), (60.6, 37.8), (56.8, 40.8), (58.1, 45.5), (54, 42.8),
-        (49.9, 45.5), (51.2, 40.8), (47.4, 37.8), (52.2, 37.6)]
+SS = 4                                # supersampling, for smooth edges
 
 
-def glyph(draw: ImageDraw.ImageDraw, ox: float, oy: float, scale: float, flap_color=GREEN):
-    """The envelope-and-star mark; (ox, oy) is where the 108x108 viewport's corner lands."""
-    def pts(shape):
-        return [(ox + x * scale, oy + y * scale) for x, y in shape]
-    draw.polygon(pts(ENVELOPE), fill=WHITE)
-    draw.polygon(pts(FLAP), fill=flap_color)
-    draw.polygon(pts(STAR), fill=GOLD)
+def gradient(w: int, h: int, top=TOP, bottom=BOTTOM) -> Image.Image:
+    img = Image.new("RGB", (w, h))
+    d = ImageDraw.Draw(img)
+    for y in range(h):
+        t = y / max(h - 1, 1)
+        d.line([(0, y), (w, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip(top, bottom)))
+    return img
+
+
+def artwork(side: int = 1320) -> Image.Image:
+    """The envelope art on a full-bleed square of the tile's green.
+
+    The source's white margin and rounded corners are cut away: the inside of the
+    tile is blended onto a plain gradient of the same green, so any mask fits it.
+    """
+    src = Image.open(SOURCE).convert("RGB")
+    x0, y0, x1, y1 = TILE
+    inset = 70
+    mask = Image.new("L", src.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((x0 + inset, y0 + inset, x1 - inset, y1 - inset),
+                                           radius=220, fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(20))
+    img = gradient(side, side)
+    img.paste(src, (round(side / 2 - (x0 + x1) / 2), round(side / 2 - (y0 + y1) / 2)), mask)
+    return img
 
 
 def icon(size=512) -> Image.Image:
     """Full-bleed square: Play applies its own rounded mask, so no corners or shadow here."""
-    s = size * SS
-    img = Image.new("RGBA", (s, s), GREEN + (255,))
-    d = ImageDraw.Draw(img)
-    # the adaptive icon shows the middle 72 of 108 units; Play's square shows a little more
-    scale = s / 80
-    glyph(d, (s - 108 * scale) / 2, (s - 108 * scale) / 2 + scale * 1, scale)
-    return img.resize((size, size), Image.LANCZOS)
+    return artwork().resize((size, size), Image.LANCZOS).convert("RGBA")
 
 
 def feature(w=1024, h=500) -> Image.Image:
     W, H = w * SS, h * SS
-    img = Image.new("RGB", (W, H), DEEP)
-    # soft diagonal light from the right, where the mark sits
+    img = gradient(W, H, (1, 52, 37), (0, 34, 22))
+    # soft light from the right, where the icon sits
     glow = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(glow).ellipse((W * 0.45, -H * 0.6, W * 1.35, H * 1.4), fill=110)
+    ImageDraw.Draw(glow).ellipse((W * 0.50, -H * 0.6, W * 1.30, H * 1.4), fill=120)
     glow = glow.filter(ImageFilter.GaussianBlur(H * 0.25))
-    img = Image.composite(Image.new("RGB", (W, H), GREEN), img, glow)
-    d = ImageDraw.Draw(img)
+    img = Image.composite(gradient(W, H, (4, 84, 60), (2, 60, 42)), img, glow)
 
-    # mark on the right (Arabic reads from the right)
-    tile = int(H * 0.46)
+    # the icon on the right (Arabic reads from the right), as a rounded tile with a gold edge
+    tile = int(H * 0.62)
     tx, ty = int(W * 0.80 - tile / 2), int((H - tile) / 2)
-    d.rounded_rectangle((tx, ty, tx + tile, ty + tile), radius=tile * 0.24, fill=GREEN,
-                        outline=GOLD, width=SS * 3)
-    scale = tile / 80
-    glyph(d, tx + (tile - 108 * scale) / 2, ty + (tile - 108 * scale) / 2 + scale, scale)
+    radius = tile * 0.22
+    shadow = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(shadow).rounded_rectangle((tx, ty + SS * 10, tx + tile, ty + tile + SS * 10),
+                                             radius=radius, fill=140)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(SS * 14))
+    img = Image.composite(Image.new("RGB", (W, H), (0, 18, 11)), img, shadow)
+    art = artwork().resize((tile, tile), Image.LANCZOS)
+    m = Image.new("L", (tile, tile), 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, tile - 1, tile - 1), radius=radius, fill=255)
+    img.paste(art, (tx, ty), m)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((tx, ty, tx + tile, ty + tile), radius=radius, outline=GOLD, width=SS * 3)
 
-    right, left = W * 0.66, W * 0.07
+    right, left = W * 0.62, W * 0.06
     kw = dict(direction="rtl", language="ar", anchor="rs")
 
     def fit(text, size):
