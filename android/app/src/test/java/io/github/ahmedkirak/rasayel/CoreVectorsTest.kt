@@ -5,6 +5,7 @@ import io.github.ahmedkirak.rasayel.core.Catalog
 import io.github.ahmedkirak.rasayel.core.CatalogEntry
 import io.github.ahmedkirak.rasayel.core.Merge
 import io.github.ahmedkirak.rasayel.core.Mulberry32
+import io.github.ahmedkirak.rasayel.core.QuranText
 import io.github.ahmedkirak.rasayel.core.Schedule
 import io.github.ahmedkirak.rasayel.core.ScheduleSettings
 import io.github.ahmedkirak.rasayel.core.UserState
@@ -101,5 +102,20 @@ class CoreVectorsTest {
 
     @Test fun normalize() {
         assertEquals("فان مع العسر يسرا", Arabic.normalize("فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا"))
+    }
+
+    @Test fun text() {
+        val v = json("text_tests.json")
+        val strip = v.getJSONArray("basmala_strip")
+        for (i in 0 until strip.length()) {
+            val c = strip.getJSONObject(i)
+            assertEquals("strip $c", c.getString("expected"), QuranText.stripBasmala(c.getInt("surah"), c.getInt("ayah"), c.getString("text")))
+        }
+        val mig = v.getJSONObject("migrate_ids")
+        mig.keys().forEach { old ->
+            assertEquals("migrate $old", if (mig.isNull(old)) null else mig.getString(old), QuranText.migrateId(old))
+        }
+        val marks = v.getJSONObject("marks")
+        marks.keys().forEach { w -> assertEquals("mark '$w'", marks.getBoolean(w), QuranText.isMark(w)) }
     }
 }

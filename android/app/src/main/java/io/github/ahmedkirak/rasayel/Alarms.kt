@@ -189,7 +189,14 @@ object Notifier {
     private fun allowed(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
         ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    fun enabled(ctx: Context) = allowed(ctx) && ctx.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+    /** Verse notifications can actually show: permission given, app not blocked, verse channel not off. */
+    fun enabled(ctx: Context): Boolean {
+        if (!allowed(ctx)) return false
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        if (!nm.areNotificationsEnabled()) return false
+        val ch = nm.getNotificationChannel(CH_VERSE) ?: return true // not made yet: made on first use
+        return ch.importance != NotificationManager.IMPORTANCE_NONE
+    }
 
     private fun openApp(ctx: Context, req: Int, fill: Intent.() -> Unit) = PendingIntent.getActivity(
         ctx, req, Intent(ctx, MainActivity::class.java).apply {
@@ -285,9 +292,15 @@ class RescheduleReceiver : BroadcastReceiver() {
                 val store = Store(ctx)
                 st = store.load()
                 if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-                    // New verses that came with this update: they're already on; just tell the user once.
-                    val fresh = Merge.new(store.catalog, st.user)
-                    Notifier.showNewVerses(ctx, fresh.size)
+                    // New verses that came with this update: they're already on; tell the user once
+                    // per catalog version (the "new" badges in the app stay until it's opened).
+                    val version = store.catalog.version
+                    var fresh = 0
+                    st = store.update { s ->
+                        if (s.announcedCatalogVersion < version) fresh = Merge.new(store.catalog, s.user).size
+                        s.announcedCatalogVersion = version
+                    }
+                    Notifier.showNewVerses(ctx, fresh)
                 }
             } catch (t: Throwable) {
                 Log.e("Rasayel", "reschedule failed", t)
