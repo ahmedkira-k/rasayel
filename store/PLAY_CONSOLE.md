@@ -40,11 +40,11 @@
 | Full description | `ar/full_description.txt` · `en-US/full_description.txt` | 4000 حرف |
 | App icon | `ar/images/icon.png` | 512×512 PNG، أقل من 1 ميجا |
 | Feature graphic | `ar/images/featureGraphic.png` | 1024×500 من غير شفافية |
-| Phone screenshots | `ar/images/phoneScreenshots/` | من 2 لـ 8، 1080×1920 |
+| Phone screenshots | `ar/images/phoneScreenshots/` | من 2 لـ 8، PNG من غير شفافية (1080×1920، و`2_popup` 1080×1350) |
 
 - **الإنجليزي:** من Store listing ← Manage translations ← Add your own translation ← English (United States)، وحط نصوص `en-US`. الصور بتتاخد من العربي.
 - **الأيقونة وصورة الغلاف** بيتعملوا من جديد بـ `python tools/make_store_art.py`.
-- **السكرينشوتس** (8، بالترتيب اللي في أسماء الملفات) بتتعمل من الأبلكيشن نفسه على إيميوليتور بالعربي بـ `StoreShotsTest`. عشان تصوّرها من جديد: Actions ← store-screenshots ← Run workflow على أي فرع غير main، وهي بتتحط في الفولدر على الفرع ده.
+- **السكرينشوتس** (8، بالترتيب اللي في أسماء الملفات) بتتعمل من الأبلكيشن نفسه على إيميوليتور بالعربي بـ `StoreShotsTest`. عشان تصوّرها من جديد: Actions ← store-screenshots ← Run workflow على أي فرع غير main، وهي بتتحط في الفولدر على الفرع ده. قبل ما تتحط، `tools/finish_shots.py` بيشيل منها الشفافية (جوجل عايزة PNG 24-bit) وبيقص تحت `2_popup` عشان أيقونات Chrome وبحث جوجل متظهرش.
 - **App category:** Lifestyle (البديل: Books & Reference).
 - **Contact details:** إيميل للتواصل **إجباري وبيظهر للناس**. اختار إيميل تحب يبقى عام. الموقع (اختياري): `https://github.com/ahmedkira-k/rasayel`.
 

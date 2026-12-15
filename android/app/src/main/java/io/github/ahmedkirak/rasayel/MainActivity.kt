@@ -978,7 +978,7 @@ private fun SettingsScreen(
             }
 
             Muted("لو الرسايل بتتأخر، شيل «رسايل» من توفير البطارية في إعدادات الموبايل.", Modifier.padding(horizontal = 6.dp))
-            Muted("نص القرآن من مشروع تنزيل (tanzil.net) كما هو بدون تعديل · خط أميري قرآن.", Modifier.padding(horizontal = 6.dp))
+            io.github.ahmedkirak.rasayel.ui.TanzilCredit(Modifier.padding(horizontal = 6.dp))
         }
     }
 

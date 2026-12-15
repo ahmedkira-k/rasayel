@@ -56,6 +56,8 @@ jobs:
         run: |
           ls -la shots || true
           [ ! -f shots-failed ] || { echo "::error::screenshot run failed (see the report artifact)"; exit 1; }
+          # Play wants 24-bit PNG (no alpha); 2_popup loses the dock with Google's apps
+          pip install -q pillow && python tools/finish_shots.py shots
           python - <<'PY'
           import struct, pathlib, sys
           bad = 0
