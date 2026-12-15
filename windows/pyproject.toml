@@ -6,13 +6,15 @@ requires-python = ">=3.11"
 license = { text = "GPL-3.0-or-later" }
 dependencies = [
     "pystray==0.19.5",
-    "Pillow>=10",
-    "windows-toasts>=1.3; sys_platform == 'win32'",
-    "pywebview>=5.3",
+    "Pillow==13.0.0",
+    "windows-toasts==1.4.0; sys_platform == 'win32'",
+    "pywebview==6.2.1",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pyinstaller>=6.10"]
+# Exact pins; the full hash-locked list (with every sub-dependency) is requirements-lock.txt,
+# made by the "lockfiles" workflow. Change a version here, then run that workflow.
+dev = ["pytest==9.2.0", "pyinstaller==6.22.3"]
 
 [project.scripts]
 rasayel = "rasayel.__main__:main"

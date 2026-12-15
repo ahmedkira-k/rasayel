@@ -26,7 +26,7 @@ log "locale: $(adb shell getprop persist.sys.locale | tr -d '\r') · $(adb shell
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 
-gradle --no-daemon connectedDebugAndroidTest \
+./gradlew --no-daemon connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=io.github.ahmedkirak.rasayel.StoreShotsTest \
   -Pandroid.testInstrumentationRunnerArguments.storeShots=1 || { log "test failed"; touch ../shots-failed; }
 adb pull /data/local/tmp/shots ../shots || touch ../shots-failed

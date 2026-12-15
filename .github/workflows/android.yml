@@ -1,4 +1,8 @@
 name: android
+# build: every push to main and every pull request. No secrets, read-only token.
+# preview: pushes to main only. Signs with the upload key, which lives only in the
+# "release" environment's secrets (that environment only serves main and v* tags), and
+# puts the APK on the "preview" release.
 on:
   push:
     branches: [main]
@@ -6,7 +10,7 @@ on:
   pull_request:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
@@ -14,65 +18,106 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: { python-version: "3.12" }
       - run: python tools/fetch_quran.py && python tools/validate_data.py
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with: { distribution: temurin, java-version: "17" }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.11.1" }
-      - name: Test + build debug APK (separate ".debug" app)
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      - name: Test + build debug APK (separate ".debug" app) + unsigned release
         working-directory: android
         env: { APP_VERSION: "0.0.${{ github.run_number }}" }
         run: |
           set -o pipefail
-          gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease bundleRelease 2>&1 | tee ../android.log
+          ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease bundleRelease 2>&1 | tee ../android.log
           cp app/build/outputs/apk/debug/app-debug.apk ../rasayel-debug.apk
           ls -la app/build/outputs/apk/release/ | tee -a ../android.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: rasayel-android-debug, path: rasayel-debug.apk }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: { name: android-log, path: android.log, if-no-files-found: ignore, retention-days: 3 }
+
+  preview:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write # the "preview" release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: { python-version: "3.12" }
+      - run: python tools/fetch_quran.py && python tools/validate_data.py
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Build the release-signed APK (installs over the last one)
         id: signed
         working-directory: android
         env:
-          RELEASE_PASSPHRASE: ${{ secrets.RELEASE_PASSPHRASE }}
-          KEY_ALIAS: rasayel
+          UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
         run: |
           set -o pipefail
-          if [ -z "$RELEASE_PASSPHRASE" ]; then
-            # Pull requests from forks get no secrets; a push to main must have it.
-            if [ "${{ github.event_name }}" = "pull_request" ]; then echo "release key: no secret here, skipped" | tee -a ../android.log; exit 0; fi
-            echo "::error::RELEASE_PASSPHRASE secret is missing" | tee -a ../android.log; exit 1
+          if [ -z "$UPLOAD_KEYSTORE_B64" ] || [ -z "$UPLOAD_KEYSTORE_PASSWORD" ]; then
+            echo "::warning::No upload key yet: run Actions > make-upload-key once. Preview APK skipped."
+            exit 0
           fi
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in release.keystore.enc -out "$RUNNER_TEMP/r.keystore" -pass env:RELEASE_PASSPHRASE
+          umask 077
+          ks="$RUNNER_TEMP/upload.p12"
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "$UPLOAD_KEYSTORE_B64" | base64 -d > "$ks"
           export APP_VERSION="main.${{ github.run_number }}+${GITHUB_SHA::7}"
           export APP_VERSION_CODE="$(bash ../.github/scripts/version-code.sh)"
-          KEYSTORE_FILE="$RUNNER_TEMP/r.keystore" KEYSTORE_PASSWORD="$RELEASE_PASSPHRASE" KEY_PASSWORD="$RELEASE_PASSPHRASE" \
-            gradle --no-daemon -q assembleRelease 2>&1 | tee -a ../android.log
-          rm -f "$RUNNER_TEMP/r.keystore"
+          # Gradle's output stays in this job's log only (never in the public ci-status logs).
+          KEYSTORE_FILE="$ks" KEYSTORE_PASSWORD="$UPLOAD_KEYSTORE_PASSWORD" KEY_PASSWORD="$UPLOAD_KEYSTORE_PASSWORD" KEY_ALIAS=upload \
+            ./gradlew --no-daemon -q assembleRelease
           apk=app/build/outputs/apk/release/app-release.apk
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk" | grep -i "SHA-256" | tee -a ../android.log
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-          grep "^package:" "$RUNNER_TEMP/badging.txt" | tee -a ../android.log
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/apksigner" verify --print-certs "$apk" | grep -i "SHA-256"
+          "$bt/aapt2" dump badging "$apk" | grep "^package:"
           cp "$apk" ../rasayel-preview.apk
           echo "version=$APP_VERSION" >> "$GITHUB_OUTPUT"
           echo "code=$APP_VERSION_CODE" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
-        with: { name: rasayel-android-debug, path: rasayel-debug.apk }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: steps.signed.outputs.version != ''
         with: { name: rasayel-android-release, path: rasayel-preview.apk }
       - name: Publish the release APK to the "preview" release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        env: { GH_TOKEN: "${{ github.token }}" }
+        if: steps.signed.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.signed.outputs.version }}
+          CODE: ${{ steps.signed.outputs.code }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/preview/rasayel-preview.apk
         run: |
           gh release view preview >/dev/null 2>&1 || gh release create preview --prerelease --title "Preview (آخر نسخة تجريبية)" \
             --notes "نسخة تجريبية بتتحدث تلقائي مع كل تعديل. للتجربة بس."
           gh release upload preview rasayel-preview.apk --clobber
           gh release edit preview --notes "آخر نسخة بعد كل merge على main، موقّعة release وبتتثبت فوق اللي قبلها.
-          النسخة: ${{ steps.signed.outputs.version }} (versionCode ${{ steps.signed.outputs.code }})
+          النسخة: $VERSION (versionCode $CODE)
           الـ commit: ${GITHUB_SHA::7}
-          تحميل مباشر: ${{ github.server_url }}/${{ github.repository }}/releases/download/preview/rasayel-preview.apk"
+          تحميل مباشر: $URL"
+
+  report:
+    needs: [build, preview]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # pushes to the ci-status branch
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: android-log }
+        continue-on-error: true
       - name: Report
-        if: always() && github.event_name != 'pull_request'
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: .github/scripts/report.sh android ${{ job.status }} android.log
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ (needs.build.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.preview.result)) && 'success' || 'failure' }}
+        run: .github/scripts/report.sh android "$STATUS" android.log

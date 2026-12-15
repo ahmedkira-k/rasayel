@@ -52,8 +52,18 @@ pyw -m rasayel
 من GitHub (حتى من الموبايل): Actions ← release ← Run workflow ← اكتب رقم النسخة (مثلًا `1.0.0`) ← APK موقّع + AAB لـ Google Play + zip للويندوز على صفحة Releases، والـ tag بيتعمل لوحده.
 أو من الكمبيوتر: `git tag v1.0.0 && git push --tags`. خطوات Google Play كلها في [`store/PLAY_CONSOLE.md`](store/PLAY_CONSOLE.md).
 
-مفتاح التوقيع متشفّر في `android/release.keystore.enc` (AES-256)، وبيتفتح في الـ CI بـ secret واحد: `RELEASE_PASSPHRASE`.
-بصمة الشهادة (SHA-256): `C2:F2:A6:75:C6:C7:13:CD:B5:5B:8F:E3:52:85:0B:AF:5D:E7:1D:BC:67:7E:74:F7:E8:CF:BE:C4:41:5C:4D:BE`
+مفتاح الرفع (upload key) مش موجود في الريبو خالص. هو في GitHub Secrets جوه الـ Environment اسمه `release`
+(`UPLOAD_KEYSTORE_B64` و `UPLOAD_KEYSTORE_PASSWORD`)، والـ Environment ده مسموح بيه بس لـ `main` وتاجات `v*`،
+فأي PR أو فرع تاني مبيشوفش المفتاح. المفتاح اتعمل جوه GitHub بالـ workflow `make-upload-key` ومحدش شاف الباسورد.
+بصمة الشهادة بتظهر في لوج `make-upload-key` وفي Play Console (App integrity ← Upload key certificate).
+لو المفتاح ضاع أو اتسرّب: Play Console ← App integrity ← Request upload key reset، وبعدها شغّل `make-upload-key` بـ `replace`.
+
+### الحماية في الـ CI
+
+- كل الـ actions متثبتة بـ SHA، والصلاحية الافتراضية `contents: read`، والـ checkout من غير ما يحفظ الـ token.
+- الـ Gradle wrapper متثبت ببصمة الـ zip، وكل مكتبة ليها sha256 في `android/gradle/verification-metadata.xml`.
+- مكتبات الويندوز متثبتة بالـ hash في `windows/requirements-lock.txt`.
+- لو غيّرت إصدار مكتبة: شغّل `lockfiles` على فرعك (مش main) وهو يحدّث الملفات دي ويعملها commit على الفرع.
 
 ## المصادر
 
