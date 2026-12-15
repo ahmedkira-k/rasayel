@@ -16,6 +16,17 @@ check() { local name=$1; shift; if "$@"; then pass "$name"; else fail "$name"; f
 
 alarm_lines() { adb shell dumpsys alarm | grep "Alarm{" | grep "$PKG"; }
 has_alarm() { for _ in $(seq 1 20); do alarm_lines >/dev/null && return 0; sleep 1; done; return 1; }
+# For alarms booked by a broadcast receiver (boot, app update, permission change): Android
+# delivers those broadcasts from a queue that can lag a minute or more on a slow emulator
+# right after a reboot, so wait for the alarm itself rather than a fixed time.
+booked_within() { local s=$1; for _ in $(seq 1 "$s"); do alarm_lines >/dev/null && return 0; sleep 1; done; return 1; }
+diag() { # what the system and the app said, when a receiver check fails
+  log "diag: pending broadcasts mentioning the app or boot:"
+  adb shell dumpsys activity broadcasts 2>/dev/null | grep -E "BOOT_COMPLETED|MY_PACKAGE_REPLACED|EXACT_ALARM|$PKG" | head -15
+  log "diag: app log:"
+  adb logcat -d -s Rasayel:* AndroidRuntime:E 2>/dev/null | tail -15
+}
+check_receiver() { local name=$1 secs=$2; if booked_within "$secs"; then pass "$name"; else fail "$name"; diag; fi; }
 no_alarm()  { for _ in $(seq 1 10); do alarm_lines >/dev/null || return 0; sleep 1; done; return 1; }
 running()   { adb shell pidof "$PKG" >/dev/null; }
 launch()    { adb shell am start -W -n "$ACT" >/dev/null; sleep 3; }
@@ -58,9 +69,8 @@ check "TC-E03b reopening books it again" has_alarm
 log "rebooting..."
 adb reboot
 if wait_boot; then
-  sleep 25 # BOOT_COMPLETED is delivered a little after boot
   setup
-  check "TC-E04 alarm booked again after reboot" has_alarm
+  check_receiver "TC-E04 alarm booked again after reboot" 180
   check "TC-E05 app not opened by the reboot (receiver only)" sh -c "! adb shell dumpsys activity activities | grep -q 'ResumedActivity.*$PKG'"
 else
   fail "TC-E04 emulator did not come back after reboot"
@@ -68,13 +78,13 @@ fi
 
 # TC-E06: app update (reinstall over itself): MY_PACKAGE_REPLACED books the alarm
 adb install -r "$APK" >/dev/null
-check "TC-E06 alarm booked after an app update" has_alarm
+check_receiver "TC-E06 alarm booked after an app update" 90
 
 # TC-E07: exact-alarm permission taken back and given again: books again on the grant broadcast
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM deny
 sleep 3
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
-check "TC-E07 alarm booked again when exact alarms are allowed" has_alarm
+check_receiver "TC-E07 alarm booked again when exact alarms are allowed" 90
 
 # TC-E08: without exact-alarm permission the app still works (inexact alarm)
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM deny

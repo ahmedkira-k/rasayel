@@ -148,8 +148,12 @@ class AlarmTest {
         val next = Alarms.scheduleNext(ctx, st)!!
         if (doze) {
             Env.screenOff()
-            Env.sh("dumpsys deviceidle force-idle")
-            assertTrue(Env.sh("dumpsys deviceidle get deep").contains("IDLE"))
+            // Plain Android images ship with Doze turned off (config_enableAutoPowerModes),
+            // so turn it on first; phones have it on already.
+            Env.sh("dumpsys deviceidle enable deep")
+            val forced = Env.sh("dumpsys deviceidle force-idle")
+            val state = Env.sh("dumpsys deviceidle get deep")
+            assertTrue("device did not enter deep idle: $forced / $state", state.contains("IDLE"))
         }
         try {
             val waitMs = Duration.between(Env.now(), next).toMillis() + 60_000
