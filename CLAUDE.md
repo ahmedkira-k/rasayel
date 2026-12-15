@@ -95,8 +95,8 @@ Local (if you have the tools):
 
 ```bash
 python tools/fetch_quran.py && python tools/validate_data.py      # always first
-cd windows && pip install -e ".[dev]" && python -m pytest -q        # Python core tests
-cd android && gradle testDebugUnitTest assembleDebug                # Gradle 8.11.1, JDK 17
+cd windows && pip install --require-hashes --no-deps -r requirements-lock.txt && python -m pytest -q
+cd android && ./gradlew testDebugUnitTest assembleDebug             # wrapper: Gradle 8.11.1, JDK 17
 ```
 
 The Android build copies `verses.json`, `surahs.json`, `quran-simple.txt` and the fonts from
@@ -143,12 +143,19 @@ Rules (these hold whatever the signing setup is):
   changing the key means a key reset through Play support.
 - `*.jks` and `release.keystore` are in `.gitignore`; keep it that way.
 
-Current setup (check `android.yml` and `release.yml` before relying on it; there are plans to
-move the key fully into Secrets): the release keystore sits encrypted in
-`android/release.keystore.enc` and CI decrypts it to `$RUNNER_TEMP` with the
-`RELEASE_PASSPHRASE` secret, alias `rasayel`, and deletes it after the build. Gradle reads
-`KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` from the environment. The
-release certificate SHA-256 is in `README.md`.
+Current setup (check `android.yml` and `release.yml` before relying on it): the upload key is
+only in GitHub Secrets, in the `release` Environment (`UPLOAD_KEYSTORE_B64`,
+`UPLOAD_KEYSTORE_PASSWORD`, alias `upload`), which only `main` and `v*` tags may use. The
+`make-upload-key` workflow made it inside GitHub; nobody has the password. Jobs that sign decode
+it to `$RUNNER_TEMP` and delete it after the build. Gradle reads `KEYSTORE_FILE`,
+`KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` from the environment. Lost or leaked key: ask
+Play for an upload key reset, then run `make-upload-key` with `replace`.
+
+CI rules: pin every action by full SHA, keep `permissions: contents: read` at the top and give
+write only to the small job that publishes, check out with `persist-credentials: false`, and pass
+`${{ }}` values to shell through `env:`, never inline. Dependencies are locked by checksum
+(`android/gradle/verification-metadata.xml`, `windows/requirements-lock.txt`): after changing a
+version, run the `lockfiles` workflow on the branch. Use `./gradlew`, not a system `gradle`.
 
 - With Play App Signing, this key is the **upload key**; Google signs what users download.
 - Once Play App Signing is on (Google-generated key), the GitHub APKs (preview and releases) are
