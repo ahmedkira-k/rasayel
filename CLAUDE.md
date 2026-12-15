@@ -127,24 +127,33 @@ On-device tests need an emulator; CI runs them. Notes:
 
 ## Signing and secrets
 
-- The release keystore is committed **encrypted** as `android/release.keystore.enc`
-  (AES-256-CBC, PBKDF2 200000 iterations). CI decrypts it to `$RUNNER_TEMP` with the
-  `RELEASE_PASSPHRASE` secret and deletes it after. Key alias `rasayel`; store and key
-  passwords are the passphrase.
-- **Never** print, echo, log or commit the passphrase, a decrypted keystore, or any secret.
-  `*.jks` and `release.keystore` are in `.gitignore`; keep it that way. Don't add steps that
-  could leak a secret into logs (e.g. `set -x` near them, or uploading the temp keystore as an
-  artifact).
-- The release certificate SHA-256 is in `README.md`. With Play App Signing, this key is the
-  **upload key**; Google signs what users download. Losing the passphrase means a key reset
-  through Play support.
+Rules (these hold whatever the signing setup is):
+- **Never** print, echo, log or commit a key, password, passphrase, decrypted keystore or any
+  other secret, not even encrypted in a new file. Secrets live in GitHub Secrets and are read
+  only by the workflow steps that need them. No `set -x` near them, and never upload a temp
+  keystore as an artifact.
+- Release signing runs only on `main` and on release tags, never for `pull_request` events.
+- **Never change `app.rasayel` or the upload key after the first Play upload.** Losing or
+  changing the key means a key reset through Play support.
+- `*.jks` and `release.keystore` are in `.gitignore`; keep it that way.
+
+Current setup (check `android.yml` and `release.yml` before relying on it; there are plans to
+move the key fully into Secrets): the release keystore sits encrypted in
+`android/release.keystore.enc` and CI decrypts it to `$RUNNER_TEMP` with the
+`RELEASE_PASSPHRASE` secret, alias `rasayel`, and deletes it after the build. Gradle reads
+`KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` from the environment. The
+release certificate SHA-256 is in `README.md`.
+
+- With Play App Signing, this key is the **upload key**; Google signs what users download.
 - Once Play App Signing is on (Google-generated key), the GitHub APKs (preview and releases) are
   signed differently from the Play build: one can't install over the other. Users must uninstall
   first (their settings go with it). Keep this in mind for README and release notes.
 - `android/app/debug.keystore` is committed **on purpose** (password `android`) so every CI
   debug build can update the last one. It only ever signs `app.rasayel.debug`. It is not a leak.
-- Other secrets used: `GCP_SA_KEY`, `GCP_PROJECT_ID` (Test Lab, optional). `GITHUB_TOKEN` only
-  for releases and `ci-status`.
+- Other secrets: `GCP_SA_KEY`, `GCP_PROJECT_ID` (Test Lab, optional). `GITHUB_TOKEN` is used for
+  releases and the `ci-status` branch.
+- **GitHub Actions**: pin every new third-party action to a full commit SHA (with the version in
+  a comment), and give workflows the least `permissions` they need.
 
 ## Android pitfalls
 
@@ -171,6 +180,9 @@ On-device tests need an emulator; CI runs them. Notes:
 - Pop-up: shown only when the phone is unlocked and the overlay is allowed; otherwise it falls
   back to a notification or is retried, per the user's setting.
 - Any receiver or provider you add: `exported="false"` unless it truly must be public.
+- Treat every intent extra as untrusted (the launcher activity is exported): e.g. check
+  `verse_id` with `Quran.isValid` before using it, and never let an extra pick a file path or
+  start something.
 - Release builds use R8 (`isMinifyEnabled`, `isShrinkResources`). No reflection-based libraries;
   if you add one, add keep rules and test the release build, not just debug.
 
