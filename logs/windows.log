@@ -1,6 +1,6 @@
 quran-simple.txt already there
 data ok: catalog v1, 44 verses
-  C:\Users\runneradmin\AppData\Local\Temp\pip-build-env-wk7duto9\overlay\Lib\site-packages\setuptools\config\_apply_pyprojecttoml.py:82: BuildBackendWarning: `project.license` as a TOML table is deprecated
+  C:\Users\runneradmin\AppData\Local\Temp\pip-build-env-15prm_mw\overlay\Lib\site-packages\setuptools\config\_apply_pyprojecttoml.py:82: BuildBackendWarning: `project.license` as a TOML table is deprecated
   !!
   
           ********************************************************************************
@@ -14,7 +14,7 @@ data ok: catalog v1, 44 verses
   
   !!
     corresp(dist, value, root_dir)
-  C:\Users\runneradmin\AppData\Local\Temp\pip-build-env-wk7duto9\overlay\Lib\site-packages\setuptools\config\_apply_pyprojecttoml.py:82: BuildBackendWarning: `project.license` as a TOML table is deprecated
+  C:\Users\runneradmin\AppData\Local\Temp\pip-build-env-15prm_mw\overlay\Lib\site-packages\setuptools\config\_apply_pyprojecttoml.py:82: BuildBackendWarning: `project.license` as a TOML table is deprecated
   !!
   
           ********************************************************************************
@@ -28,7 +28,7 @@ data ok: catalog v1, 44 verses
   
   !!
     corresp(dist, value, root_dir)
-  C:\Users\runneradmin\AppData\Local\Temp\pip-build-env-wk7duto9\overlay\Lib\site-packages\setuptools\config\_apply_pyprojecttoml.py:82: BuildBackendWarning: `project.license` as a TOML table is deprecated
+  C:\Users\runneradmin\AppData\Local\Temp\pip-build-env-15prm_mw\overlay\Lib\site-packages\setuptools\config\_apply_pyprojecttoml.py:82: BuildBackendWarning: `project.license` as a TOML table is deprecated
   !!
   
           ********************************************************************************
@@ -42,7 +42,7 @@ data ok: catalog v1, 44 verses
   
   !!
     corresp(dist, value, root_dir)
-  C:\Users\runneradmin\AppData\Local\Temp\pip-build-env-wk7duto9\overlay\Lib\site-packages\setuptools\command\editable_wheel.py:354: BuildBackendWarning: Editable installation.
+  C:\Users\runneradmin\AppData\Local\Temp\pip-build-env-15prm_mw\overlay\Lib\site-packages\setuptools\command\editable_wheel.py:354: BuildBackendWarning: Editable installation.
   !!
   
           ********************************************************************************
@@ -56,14 +56,14 @@ data ok: catalog v1, 44 verses
 [notice] A new release of pip is available: 26.3 -> 26.3.1
 [notice] To update, run: python.exe -m pip install --upgrade pip
 ..........                                                               [100%]
-10 passed in 0.03s
-228 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.11
-228 INFO: Python: 3.12.10
-243 INFO: Platform: Windows-2025Server-10.0.26100-SP0
-243 INFO: Python environment: C:\hostedtoolcache\windows\Python\3.12.10\x64
-243 INFO: wrote D:\a\rasayel\rasayel\windows\Rasayel.spec
-104 WARNING: Failed to collect submodules for 'webview.platforms.android' because importing 'webview.platforms.android' raised: ModuleNotFoundError: No module named 'android'
-1347 INFO: Module search paths (PYTHONPATH):
+10 passed in 0.04s
+240 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.11
+240 INFO: Python: 3.12.10
+259 INFO: Platform: Windows-2025Server-10.0.26100-SP0
+259 INFO: Python environment: C:\hostedtoolcache\windows\Python\3.12.10\x64
+259 INFO: wrote D:\a\rasayel\rasayel\windows\Rasayel.spec
+123 WARNING: Failed to collect submodules for 'webview.platforms.android' because importing 'webview.platforms.android' raised: ModuleNotFoundError: No module named 'android'
+1580 INFO: Module search paths (PYTHONPATH):
 ['C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Scripts\\pyinstaller.exe',
  'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\python312.zip',
  'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\DLLs',
@@ -72,110 +72,110 @@ data ok: catalog v1, 44 verses
  'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages',
  '__editable__.rasayel-0.0.1.finder.__path_hook__',
  'D:\\a\\rasayel\\rasayel\\windows']
-1512 INFO: Appending 'binaries' from .spec
-1513 INFO: Appending 'datas' from .spec
-1515 INFO: checking Analysis
-1515 INFO: Building Analysis because Analysis-00.toc is non existent
-1515 INFO: Looking for Python shared library...
-1515 INFO: Using Python shared library: C:\hostedtoolcache\windows\Python\3.12.10\x64\python312.dll
-1515 INFO: Running Analysis Analysis-00.toc
-1515 INFO: Target bytecode optimization level: 0
-1515 INFO: Initializing module dependency graph...
-1516 INFO: Initializing module graph hook caches...
-1524 INFO: Analyzing modules for base_library.zip ...
-2102 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-2163 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-3022 INFO: Processing standard module hook 'hook-math.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-3148 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-4245 INFO: Caching module dependency graph...
-4267 INFO: Analyzing D:\a\rasayel\rasayel\windows\rasayel_entry.py
-4301 INFO: Processing standard module hook 'hook-webview.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\webview\\__pyinstaller'
-4341 INFO: Processing standard module hook 'hook-platform.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-4501 INFO: Processing standard module hook 'hook-webbrowser.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-4731 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-4784 INFO: Processing standard module hook 'hook-xml.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-4953 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-5306 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-5306 INFO: SetuptoolsInfo: initializing cached setuptools info...
-5747 INFO: Processing pre-safe-import-module hook 'hook-gi.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-5819 INFO: Processing standard module hook 'hook-clr.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\pythonnet\\_pyinstaller'
-5832 INFO: Processing standard module hook 'hook-clr_loader.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
-5883 INFO: Processing standard module hook 'hook-pycparser.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
-5983 INFO: Processing standard module hook 'hook-setuptools.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-5992 INFO: Processing pre-safe-import-module hook 'hook-distutils.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-6020 INFO: Processing standard module hook 'hook-sysconfig.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-6028 INFO: Processing pre-safe-import-module hook 'hook-jaraco.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-6028 INFO: Setuptools: 'jaraco' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.jaraco'!
-6033 INFO: Processing pre-safe-import-module hook 'hook-more_itertools.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-6033 INFO: Setuptools: 'more_itertools' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.more_itertools'!
-6106 INFO: Processing standard module hook 'hook-_osx_support.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-6114 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-6313 INFO: Processing standard module hook 'hook-setuptools._vendor.jaraco.text.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-6314 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-6418 INFO: Processing pre-safe-import-module hook 'hook-backports.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-6419 INFO: Setuptools: 'backports' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.backports'!
-6726 INFO: Processing pre-safe-import-module hook 'hook-tomli.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-6726 INFO: Setuptools: 'tomli' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.tomli'!
-7057 INFO: Processing pre-safe-import-module hook 'hook-wheel.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-7057 INFO: Setuptools: 'wheel' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.wheel'!
-7320 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-7380 INFO: Processing standard module hook 'hook-winrt.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\winrt\\__pyinstaller'
-7721 INFO: Processing standard module hook 'hook-pystray.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
-7886 INFO: Processing pre-safe-import-module hook 'hook-six.moves.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-7930 INFO: Processing standard module hook 'hook-PIL.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-8006 INFO: Processing standard module hook 'hook-PIL.Image.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-8251 INFO: Processing standard module hook 'hook-PIL.ImageFilter.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-8394 INFO: Analyzing hidden import 'winrt.__pyinstaller'
-8394 INFO: Analyzing hidden import 'winrt.__pyinstaller.hook-winrt'
-8395 INFO: Analyzing hidden import 'winrt.system.hresult'
-8397 INFO: Analyzing hidden import 'webview.__pyinstaller'
-8397 INFO: Analyzing hidden import 'webview.__pyinstaller.hook-webview'
-8407 INFO: Processing pre-safe-import-module hook 'hook-importlib_metadata.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-8409 INFO: Setuptools: 'importlib_metadata' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.importlib_metadata'!
-8423 INFO: Processing standard module hook 'hook-setuptools._vendor.importlib_metadata.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-8437 INFO: Processing pre-safe-import-module hook 'hook-zipp.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
-8437 INFO: Setuptools: 'zipp' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.zipp'!
-8452 INFO: Processing standard module hook 'hook-win32ctypes.core.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-9134 INFO: Analyzing hidden import 'webview._version'
-9134 INFO: Processing module hooks (post-graph stage)...
-9137 WARNING: Hidden import "pycparser.lextab" not found!
-9137 WARNING: Hidden import "pycparser.yacctab" not found!
-9292 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
-9391 INFO: Performing binary vs. data reclassification (112 entries)
-9398 INFO: Looking for ctypes DLLs
-9428 INFO: Analyzing run-time hooks ...
-9429 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
-9431 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
-9433 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
-9434 INFO: Including run-time hook 'pyi_rth_setuptools.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
-9452 INFO: Creating base_library.zip...
-9475 INFO: Looking for dynamic libraries
-9887 INFO: Extra DLL search directories (AddDllDirectory): []
-9888 INFO: Extra DLL search directories (PATH): []
-10810 INFO: Warnings written to D:\a\rasayel\rasayel\windows\build\Rasayel\warn-Rasayel.txt
-10842 INFO: Graph cross-reference written to D:\a\rasayel\rasayel\windows\build\Rasayel\xref-Rasayel.html
-10860 INFO: checking PYZ
-10860 INFO: Building PYZ because PYZ-00.toc is non existent
-10860 INFO: Building PYZ (ZlibArchive) D:\a\rasayel\rasayel\windows\build\Rasayel\PYZ-00.pyz
-11302 INFO: Building PYZ (ZlibArchive) D:\a\rasayel\rasayel\windows\build\Rasayel\PYZ-00.pyz completed successfully.
-11319 INFO: checking PKG
-11319 INFO: Building PKG because PKG-00.toc is non existent
-11319 INFO: Building PKG (CArchive) Rasayel.pkg
-11331 INFO: Building PKG (CArchive) Rasayel.pkg completed successfully.
-11331 INFO: Bootloader C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\runw.exe
-11331 INFO: checking EXE
-11331 INFO: Building EXE because EXE-00.toc is non existent
-11331 INFO: Building EXE from EXE-00.toc
-11331 INFO: Copying bootloader EXE to D:\a\rasayel\rasayel\windows\build\Rasayel\Rasayel.exe
-11333 INFO: Copying icon to EXE
-11335 INFO: Copying 0 resources to EXE
-11335 INFO: Embedding manifest in EXE
-11335 INFO: Appending PKG archive to EXE
-11339 INFO: Fixing EXE headers
-11383 INFO: Building EXE from EXE-00.toc completed successfully.
-11384 INFO: checking COLLECT
-11384 INFO: Building COLLECT because COLLECT-00.toc is non existent
-11384 INFO: Building COLLECT COLLECT-00.toc
-11505 INFO: Building COLLECT COLLECT-00.toc completed successfully.
-11507 INFO: Build complete! The results are available in: D:\a\rasayel\rasayel\windows\dist
+1788 INFO: Appending 'binaries' from .spec
+1788 INFO: Appending 'datas' from .spec
+1790 INFO: checking Analysis
+1790 INFO: Building Analysis because Analysis-00.toc is non existent
+1791 INFO: Looking for Python shared library...
+1791 INFO: Using Python shared library: C:\hostedtoolcache\windows\Python\3.12.10\x64\python312.dll
+1791 INFO: Running Analysis Analysis-00.toc
+1791 INFO: Target bytecode optimization level: 0
+1791 INFO: Initializing module dependency graph...
+1792 INFO: Initializing module graph hook caches...
+1801 INFO: Analyzing modules for base_library.zip ...
+2625 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+2897 INFO: Processing standard module hook 'hook-math.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+3758 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+4534 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+4916 INFO: Caching module dependency graph...
+4942 INFO: Analyzing D:\a\rasayel\rasayel\windows\rasayel_entry.py
+4983 INFO: Processing standard module hook 'hook-webview.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\webview\\__pyinstaller'
+5029 INFO: Processing standard module hook 'hook-platform.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+5246 INFO: Processing standard module hook 'hook-webbrowser.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+5538 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+5597 INFO: Processing standard module hook 'hook-xml.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+5822 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+6231 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+6231 INFO: SetuptoolsInfo: initializing cached setuptools info...
+6757 INFO: Processing pre-safe-import-module hook 'hook-gi.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+6856 INFO: Processing standard module hook 'hook-clr.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\pythonnet\\_pyinstaller'
+6871 INFO: Processing standard module hook 'hook-clr_loader.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+6942 INFO: Processing standard module hook 'hook-pycparser.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+7075 INFO: Processing standard module hook 'hook-setuptools.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+7090 INFO: Processing pre-safe-import-module hook 'hook-distutils.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+7124 INFO: Processing standard module hook 'hook-sysconfig.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+7132 INFO: Processing pre-safe-import-module hook 'hook-jaraco.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+7132 INFO: Setuptools: 'jaraco' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.jaraco'!
+7138 INFO: Processing pre-safe-import-module hook 'hook-more_itertools.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+7138 INFO: Setuptools: 'more_itertools' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.more_itertools'!
+7234 INFO: Processing standard module hook 'hook-_osx_support.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+7243 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+7502 INFO: Processing standard module hook 'hook-setuptools._vendor.jaraco.text.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+7503 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+7643 INFO: Processing pre-safe-import-module hook 'hook-backports.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+7643 INFO: Setuptools: 'backports' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.backports'!
+8058 INFO: Processing pre-safe-import-module hook 'hook-tomli.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+8058 INFO: Setuptools: 'tomli' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.tomli'!
+8480 INFO: Processing pre-safe-import-module hook 'hook-wheel.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+8480 INFO: Setuptools: 'wheel' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.wheel'!
+8818 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+8889 INFO: Processing standard module hook 'hook-winrt.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\winrt\\__pyinstaller'
+9268 INFO: Processing standard module hook 'hook-pystray.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+9469 INFO: Processing pre-safe-import-module hook 'hook-six.moves.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+9520 INFO: Processing standard module hook 'hook-PIL.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+9644 INFO: Processing standard module hook 'hook-PIL.Image.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+9974 INFO: Processing standard module hook 'hook-PIL.ImageFilter.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+10154 INFO: Analyzing hidden import 'winrt.__pyinstaller'
+10154 INFO: Analyzing hidden import 'winrt.__pyinstaller.hook-winrt'
+10156 INFO: Analyzing hidden import 'winrt.system.hresult'
+10157 INFO: Analyzing hidden import 'webview.__pyinstaller'
+10157 INFO: Analyzing hidden import 'webview.__pyinstaller.hook-webview'
+10168 INFO: Processing pre-safe-import-module hook 'hook-importlib_metadata.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+10169 INFO: Setuptools: 'importlib_metadata' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.importlib_metadata'!
+10183 INFO: Processing standard module hook 'hook-setuptools._vendor.importlib_metadata.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+10196 INFO: Processing pre-safe-import-module hook 'hook-zipp.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+10197 INFO: Setuptools: 'zipp' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.zipp'!
+10215 INFO: Processing standard module hook 'hook-win32ctypes.core.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+11022 INFO: Analyzing hidden import 'webview._version'
+11023 INFO: Processing module hooks (post-graph stage)...
+11026 WARNING: Hidden import "pycparser.lextab" not found!
+11026 WARNING: Hidden import "pycparser.yacctab" not found!
+11220 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks'
+11344 INFO: Performing binary vs. data reclassification (112 entries)
+11352 INFO: Looking for ctypes DLLs
+11387 INFO: Analyzing run-time hooks ...
+11391 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+11393 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+11395 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+11396 INFO: Including run-time hook 'pyi_rth_setuptools.py' from 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+11407 INFO: Creating base_library.zip...
+11420 INFO: Looking for dynamic libraries
+11794 INFO: Extra DLL search directories (AddDllDirectory): []
+11794 INFO: Extra DLL search directories (PATH): []
+12428 INFO: Warnings written to D:\a\rasayel\rasayel\windows\build\Rasayel\warn-Rasayel.txt
+12468 INFO: Graph cross-reference written to D:\a\rasayel\rasayel\windows\build\Rasayel\xref-Rasayel.html
+12489 INFO: checking PYZ
+12489 INFO: Building PYZ because PYZ-00.toc is non existent
+12490 INFO: Building PYZ (ZlibArchive) D:\a\rasayel\rasayel\windows\build\Rasayel\PYZ-00.pyz
+12940 INFO: Building PYZ (ZlibArchive) D:\a\rasayel\rasayel\windows\build\Rasayel\PYZ-00.pyz completed successfully.
+12959 INFO: checking PKG
+12959 INFO: Building PKG because PKG-00.toc is non existent
+12959 INFO: Building PKG (CArchive) Rasayel.pkg
+12971 INFO: Building PKG (CArchive) Rasayel.pkg completed successfully.
+12972 INFO: Bootloader C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\runw.exe
+12972 INFO: checking EXE
+12972 INFO: Building EXE because EXE-00.toc is non existent
+12972 INFO: Building EXE from EXE-00.toc
+12972 INFO: Copying bootloader EXE to D:\a\rasayel\rasayel\windows\build\Rasayel\Rasayel.exe
+12974 INFO: Copying icon to EXE
+12974 INFO: Copying 0 resources to EXE
+12974 INFO: Embedding manifest in EXE
+12976 INFO: Appending PKG archive to EXE
+12978 INFO: Fixing EXE headers
+13028 INFO: Building EXE from EXE-00.toc completed successfully.
+13031 INFO: checking COLLECT
+13031 INFO: Building COLLECT because COLLECT-00.toc is non existent
+13031 INFO: Building COLLECT COLLECT-00.toc
+13154 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+13156 INFO: Build complete! The results are available in: D:\a\rasayel\rasayel\windows\dist
 selftest exit code: 0
