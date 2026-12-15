@@ -36,7 +36,7 @@ fun TanzilCredit(modifier: Modifier = Modifier) {
     val text = buildAnnotatedString {
         append("نص القرآن من مشروع تنزيل (")
         withLink(link) { append("tanzil.net") }
-        append(") كما هو بدون تعديل · خط أميري قرآن.")
+        append(") بدون تعديل في حروفه، والبسملة اللي في أول كل سورة مش بتظهر كجزء من أول آية · خط أميري قرآن.")
     }
     Text(text, color = LocalExtra.current.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = modifier)
 }

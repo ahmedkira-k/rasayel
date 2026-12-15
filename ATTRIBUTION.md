@@ -10,6 +10,11 @@ the license block at the end of the file is kept, and the source is credited her
 the app. `tools/fetch_quran.py` downloads it and CI checks its checksum on every build,
 so no one can edit it by hand.
 
+The file puts the basmala at the start of ayah 1 of every surah except al-Fatiha (where it is
+ayah 1) and at-Tawbah. When the apps load the text they don't show that basmala as part of
+ayah 1, since it isn't part of the ayah. Nothing else is left out or changed, and the file
+itself stays exactly as Tanzil ships it. The app's credit line says so.
+
 Tanzil Quran Text — Copyright (C) Tanzil Project. License: Creative Commons
 Attribution 3.0. See the header/footer of the text file for the full terms.
 

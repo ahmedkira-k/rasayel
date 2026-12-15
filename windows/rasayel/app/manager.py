@@ -294,7 +294,7 @@ async function settings(){const s=INIT.settings;const nx=await api().next_fire()
   <div class="sec"><h3>المظهر</h3>${seg('theme',[['system','تلقائي'],['light','فاتح'],['dark','غامق']],s.theme)}</div>
   <div class="sec"><h3>أدوات</h3><div class="row"><label class="switch"><input type="checkbox" ${INIT.startup?'checked':''} onchange="startup(this.checked)"><span></span></label> تشغيل مع الويندوز</div>
    <p><button class="btn tonal" onclick="restore()">↻ رجّع الآيات الافتراضية</button> <span class="muted">الآيات اللي إنت ضفتها هتفضل زي ما هي.</span></p></div>
-  <p class="muted">نص القرآن من مشروع تنزيل (tanzil.net) كما هو بدون تعديل · خط أميري قرآن.</p>`}
+  <p class="muted">نص القرآن من مشروع تنزيل (tanzil.net) بدون تعديل في حروفه، والبسملة اللي في أول كل سورة مش بتظهر كجزء من أول آية · خط أميري قرآن.</p>`}
 async function setv(k,v){INIT.settings[k]=v;if(k=='theme')theme(v);try{await api().save_settings(INIT.settings)}catch(e){toast('فيه وقت مش مظبوط');INIT.settings=(await api().init()).settings;theme(INIT.settings.theme||'system')}settings()}
 function maxRC(){const s=INIT.settings,m=x=>{const[h,mm]=x.split(':').map(Number);return h*60+mm};let w=m(s.random_end)-m(s.random_start);if(w<=0)w+=1440;return Math.max(1,Math.floor(w/15))}
 function addT(t){if(t&&!INIT.settings.fixed_times.includes(t))setv('fixed_times',[...INIT.settings.fixed_times,t])}
