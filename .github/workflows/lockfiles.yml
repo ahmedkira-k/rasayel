@@ -7,8 +7,6 @@ name: lockfiles
 # branch (not main). It commits the new files to that branch; review the diff in the PR.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/security-hardening] # first run only; removed before merge
 permissions:
   contents: read
 jobs:
