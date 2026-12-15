@@ -106,3 +106,74 @@ def test_random_count_is_capped_by_quarter_hours():
     assert len(ts) == 4 and all(600 <= t < 660 for t in ts) and len(set(ts)) == 4
     ts = random_times(date(2026, 12, 9), "10:00", "22:00", 48, 45)
     assert len(ts) == 48 and all(b > a for a, b in zip(ts, ts[1:]))
+
+
+def test_text_vectors():
+    from rasayel.core.quran import is_mark, migrate_id, strip_basmala
+    v = json.loads((DATA / "text_tests.json").read_text(encoding="utf-8"))
+    for c in v["basmala_strip"]:
+        assert strip_basmala(c["surah"], c["ayah"], c["text"]) == c["expected"], c
+    for old, new in v["migrate_ids"].items():
+        assert migrate_id(old) == new, old
+    for w, mark in v["marks"].items():
+        assert is_mark(w) == mark, w
+
+
+def test_quran_drops_basmala_from_ayah_1():
+    from rasayel.core.quran import Quran
+    q = Quran(DATA)
+    raw = {}
+    for line in (DATA / "quran-simple.txt").read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            s, a, t = line.split("|", 2)
+            if a == "1":
+                raw[int(s)] = t.strip()
+    assert q.ayah(1, 1) == raw[1] and q.ayah(9, 1) == raw[9]
+    for s in range(1, 115):
+        if s in (1, 9):
+            continue
+        assert normalize(raw[s].split(" ")[0]) == "بسم", s  # every other surah has it in the file
+        assert normalize(q.ayah(s, 1).split(" ")[0]) != "بسم", s
+        assert raw[s].endswith(q.ayah(s, 1)) and len(q.ayah(s, 1).split(" ")) == len(raw[s].split(" ")) - 4
+    assert normalize(q.text("112:1")) == "قل هو الله احد"
+    assert q.is_valid(parse("112:1#1-4")) and not q.is_valid(parse("112:1#1-5"))
+
+
+def _store(tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    from rasayel.app.store import Store
+    return Store()
+
+
+def test_corrupt_state_starts_fresh(tmp_path, monkeypatch):
+    st = _store(tmp_path, monkeypatch)
+    st.path.write_text("{not json", encoding="utf-8")
+    s = st.load()
+    assert s["bag"] == [] and s["settings"]["mode"] == "interval"
+    assert (tmp_path / "Rasayel" / "state.json.bad").read_text(encoding="utf-8") == "{not json"
+    st.path.write_text('{"user": "x"}', encoding="utf-8")  # valid JSON, wrong shape
+    assert st.load()["user"]["custom"] == []
+    st.path.write_text('{"last_fire": "yesterday"}', encoding="utf-8")
+    assert st.load()["last_fire"] == ""
+
+
+def test_old_state_word_ids_are_moved_past_basmala(tmp_path, monkeypatch):
+    st = _store(tmp_path, monkeypatch)
+    st.path.write_text(json.dumps({
+        "user": {"seen_catalog_version": 1, "disabled_defaults": [],
+                 "custom": ["112:1#5-8", "112:1#1-4", "2:255", "1:1#1-4", "112:1#1-4"]},
+        "bag": ["112:1#5-8", "112:1#2-3"], "last_verse": "112:1#5-8"}), encoding="utf-8")
+    s = st.load()
+    assert s["user"]["custom"] == ["112:1#1-4", "2:255", "1:1#1-4"]
+    assert s["bag"] == ["112:1#1-4"] and s["last_verse"] == "112:1#1-4" and s["text_version"] == 2
+    with st.edit() as s:
+        pass
+    assert st.load()["user"]["custom"] == ["112:1#1-4", "2:255", "1:1#1-4"]  # not shifted twice
+
+
+def test_pick_next_skips_ids_that_point_at_nothing(tmp_path, monkeypatch):
+    st = _store(tmp_path, monkeypatch)
+    s = st.load()
+    s["user"]["custom"] = ["115:1"]
+    s["user"]["disabled_defaults"] = [v["id"] for v in st.catalog["verses"]]
+    assert st.pick_next(s, valid=lambda v: v != "115:1") is None

@@ -175,4 +175,25 @@ class StoreTest {
         Merge.remove(cat, st.user, "1:2")
         assertTrue(st.user.custom.isEmpty() && st.user.disabledDefaults.isEmpty())
     }
+
+    @Test fun tcS17_oldWordIdsAreMovedPastTheBasmala() {
+        // saved before the basmala was dropped from ayah 1: word numbers counted it as 4 words
+        File(Env.ctx.filesDir, "state.json").writeText("""{"user":{"seen_catalog_version":1,"disabled_defaults":[],
+            "custom":["112:1#5-8","112:1#1-4","1:1#1-4","2:255"]},"bag":["112:1#5-8","112:1#2-3"],"last_verse":"112:1#5-8",
+            "pending_popup":"112:1#2-3","pending_until":"2026-12-15T10:00"}""")
+        val st = store.load()
+        assertEquals(listOf("112:1#1-4", "1:1#1-4", "2:255"), st.user.custom)
+        assertEquals(listOf("112:1#1-4"), st.bag)
+        assertEquals("112:1#1-4", st.lastVerse)
+        assertNull(st.pendingPopup); assertNull(st.pendingUntil)
+        store.save(st)
+        assertEquals(listOf("112:1#1-4", "1:1#1-4", "2:255"), store.load().user.custom) // not shifted twice
+        assertTrue(File(Env.ctx.filesDir, "state.json").readText().contains("\"text_version\": 2"))
+    }
+
+    @Test fun tcS18_firstRunCountsTheCatalogAsAnnounced() {
+        assertEquals(cat.version, store.load().announcedCatalogVersion)
+        File(Env.ctx.filesDir, "state.json").writeText("{}") // from an older version of the app
+        assertEquals(0, store.load().announcedCatalogVersion)
+    }
 }

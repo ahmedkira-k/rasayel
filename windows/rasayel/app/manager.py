@@ -14,7 +14,7 @@ import webview
 from rasayel.app.store import Store, data_dir
 from rasayel.core import merge
 from rasayel.core.ids import VerseRef, parse
-from rasayel.core.quran import Quran
+from rasayel.core.quran import Quran, is_mark
 
 TIME = re.compile(r"^([01]?[0-9]|2[0-3]):[0-5][0-9]$")
 # The settings the manager window owns. "active" is not one of them: it has its own call
@@ -99,8 +99,9 @@ class Api:
 
     def preview(self, s: int, a: int, end: int, wf: int | None, wt: int | None) -> dict:
         ref = VerseRef(s, a, a, wf, wt) if wf else VerseRef(s, a, max(a, end))
+        words = self.q.ayah(s, a).split(" ")
         return {"id": ref.to_id(), "label": self.q.label(ref), "text": self.q.text(ref),
-                "words": self.q.ayah(s, a).split(" "), "max": self.q.surahs[s - 1]["ayat"]}
+                "words": words, "marks": [is_mark(w) for w in words], "max": self.q.surahs[s - 1]["ayat"]}
 
     def save_settings(self, s: dict) -> bool:
         # Only what this screen edits. The page sends its whole (possibly old) copy of the
@@ -188,7 +189,7 @@ h2{font-size:19px;margin:6px 4px 12px;display:flex;align-items:center;gap:10px}
 .sur:hover{background:var(--sv)}.sur .n{width:40px;height:40px;border-radius:12px;background:var(--pc);color:var(--onpc);display:grid;place-items:center;font-weight:700}
 .sur .nm{flex:1}.sur .nm b{display:block;font-size:16px}
 .lbl{color:var(--p);font-size:13px;font-weight:600;margin:14px 4px 8px}
-.w{display:inline-block;padding:1px 7px;margin:2px;border-radius:10px;cursor:pointer}.w:hover{background:var(--sv)}
+.w{display:inline-block;padding:1px 7px;margin:2px;border-radius:10px;cursor:pointer}.w:hover{background:var(--sv)}.w.mk{cursor:default;opacity:.55;padding:1px 2px}.w.mk:hover{background:none}
 .w.on{background:var(--pc);color:var(--onpc)}
 .mock{background:var(--sv);border-radius:22px;padding:16px;display:flex;gap:12px}
 .mock .ic{width:32px;height:32px;border-radius:50%;background:var(--p);flex:none}
@@ -264,7 +265,7 @@ async function render(){const p=await api().preview(P.s,P.a,P.end,P.wf,P.wt);
   const lo=P.wf?Math.min(P.wf,P.wt||P.wf):0,hi=P.wf?Math.max(P.wf,P.wt||P.wf):0;
   $('#m').innerHTML=`<div class="head"><button class="ibtn" onclick="add()">→</button><h1 style="font-size:22px">اختار اللي يوصلك</h1></div>
    <div class="sec"><span class="pill">${esc(INIT.surahs[P.s-1].name)} · ${P.a}</span><p class="muted">ⓘ عايز جزء بس؟ دوس على أول كلمة وبعدين آخر كلمة.</p>
-   <div class="q">${p.words.map((w,i)=>`<span class="w ${i+1>=lo&&i+1<=hi?'on':''}" onclick="word(${i+1})">${esc(w)}</span>`).join('')}</div>
+   <div class="q">${p.words.map((w,i)=>p.marks[i]?`<span class="w mk ${i+1>=lo&&i+1<=hi?'on':''}">${esc(w)}</span>`:`<span class="w ${i+1>=lo&&i+1<=hi?'on':''}" onclick="word(${i+1})">${esc(w)}</span>`).join('')}</div>
    ${P.wf?'<button class="btn out" onclick="P.wf=P.wt=null;render()">ارجع للآية كاملة</button>':
     (P.a<p.max?`<div class="row" style="margin-top:10px"><div style="flex:1"><b>كمّل لحد آية ${P.end}</b><div class="muted">لو المعنى محتاج الآيات اللي بعدها</div></div>
       <button class="ibtn" onclick="P.end=Math.max(P.a,P.end-1);render()">−</button><button class="ibtn" onclick="P.end=Math.min(${p.max},P.a+5,P.end+1);render()">+</button></div>`:'')}</div>
@@ -293,8 +294,8 @@ async function settings(){const s=INIT.settings;const nx=await api().next_fire()
   <div class="sec"><h3>المظهر</h3>${seg('theme',[['system','تلقائي'],['light','فاتح'],['dark','غامق']],s.theme)}</div>
   <div class="sec"><h3>أدوات</h3><div class="row"><label class="switch"><input type="checkbox" ${INIT.startup?'checked':''} onchange="startup(this.checked)"><span></span></label> تشغيل مع الويندوز</div>
    <p><button class="btn tonal" onclick="restore()">↻ رجّع الآيات الافتراضية</button> <span class="muted">الآيات اللي إنت ضفتها هتفضل زي ما هي.</span></p></div>
-  <p class="muted">نص القرآن من مشروع تنزيل (tanzil.net) كما هو بدون تعديل · خط أميري قرآن.</p>`}
-async function setv(k,v){INIT.settings[k]=v;if(k=='theme')theme(v);try{await api().save_settings(INIT.settings)}catch(e){toast('فيه وقت مش مظبوط')}settings()}
+  <p class="muted">نص القرآن من مشروع تنزيل (tanzil.net) بدون تعديل في حروفه، والبسملة اللي في أول كل سورة مش بتظهر كجزء من أول آية · خط أميري قرآن.</p>`}
+async function setv(k,v){INIT.settings[k]=v;if(k=='theme')theme(v);try{await api().save_settings(INIT.settings)}catch(e){toast('فيه وقت مش مظبوط');INIT.settings=(await api().init()).settings;theme(INIT.settings.theme||'system')}settings()}
 function maxRC(){const s=INIT.settings,m=x=>{const[h,mm]=x.split(':').map(Number);return h*60+mm};let w=m(s.random_end)-m(s.random_start);if(w<=0)w+=1440;return Math.max(1,Math.floor(w/15))}
 function addT(t){if(t&&!INIT.settings.fixed_times.includes(t))setv('fixed_times',[...INIT.settings.fixed_times,t])}
 function delT(t){if(INIT.settings.fixed_times.length>1)setv('fixed_times',INIT.settings.fixed_times.filter(x=>x!=t))}

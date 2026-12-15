@@ -67,5 +67,5 @@ pyw -m rasayel
 
 ## المصادر
 
-نص القرآن من [Tanzil](https://tanzil.net) كما هو بدون أي تعديل — شوف [ATTRIBUTION.md](ATTRIBUTION.md).
+نص القرآن من [Tanzil](https://tanzil.net) كما هو بدون أي تعديل (الأبلكيشن بس مش بيعرض البسملة اللي تنزيل حاططها في أول الآية الأولى من كل سورة) — شوف [ATTRIBUTION.md](ATTRIBUTION.md).
 الكود: [GPL-3.0](LICENSE) — أي نسخة معدّلة لازم تفضل مفتوحة بنفس الرخصة. نص القرآن والخط ليهم رخصهم (ATTRIBUTION.md).

@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from rasayel.core import merge
+from rasayel.core.quran import TEXT_VERSION, migrate_id
 
 DEFAULT_SETTINGS = {
     "mode": "interval",
@@ -119,6 +120,13 @@ def _lock_for(path: Path) -> _FileLock:
         return _locks.setdefault(path, _FileLock(path))
 
 
+def _log(msg: str) -> None:
+    """Same file as system.log_error (which can't be imported here: it needs winreg)."""
+    with contextlib.suppress(OSError):
+        with open(state_dir() / "rasayel.log", "a", encoding="utf-8") as f:
+            f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S}  {msg}\n")
+
+
 def _replace(src: Path, dst: Path) -> None:
     """os.replace, retried: on Windows it fails (WinError 5/32) while another process
     (antivirus, indexer, the other half of the app) has the file open for a moment."""
@@ -145,20 +153,38 @@ class Store:
         with self.lock:
             return self._load()
 
+    def _fresh(self) -> dict:
+        user = merge.UserState()
+        merge.mark_seen(self.catalog, user)  # first run: nothing counts as "new"
+        st = {"user": user.to_dict(), "settings": dict(DEFAULT_SETTINGS), "bag": [],
+              "last_fire": "", "last_verse": "", "text_version": TEXT_VERSION,
+              "announced_catalog_version": self.catalog["catalog_version"]}
+        self.save(st)
+        return st
+
     def _load(self) -> dict:
         if not self.path.exists():
-            user = merge.UserState()
-            merge.mark_seen(self.catalog, user)  # first run: nothing counts as "new"
-            st = {"user": user.to_dict(), "settings": dict(DEFAULT_SETTINGS), "bag": [],
-                  "last_fire": "", "last_verse": ""}
-            self.save(st)
-            return st
-        st = json.loads(self.path.read_text(encoding="utf-8"))
-        st["settings"] = {**DEFAULT_SETTINGS, **st.get("settings", {})}
-        st.setdefault("user", merge.UserState().to_dict())
-        st.setdefault("bag", [])
-        st.setdefault("last_fire", "")
-        st.setdefault("last_verse", "")
+            return self._fresh()
+        try:
+            st = json.loads(self.path.read_text(encoding="utf-8"))
+            if not isinstance(st, dict):
+                raise ValueError("state.json is not an object")
+            st["settings"] = {**DEFAULT_SETTINGS, **(st.get("settings") or {})}
+            st.setdefault("user", merge.UserState().to_dict())
+            merge.UserState.from_dict(st["user"])  # shape check
+            st.setdefault("bag", [])
+            st.setdefault("last_fire", "")
+            st.setdefault("last_verse", "")
+            if st.get("last_fire"):
+                datetime.fromisoformat(st["last_fire"])
+        except (ValueError, TypeError, AttributeError) as e:
+            # Same as Android: a broken file must not stop the app. Keep it aside, start over.
+            _log(f"state.json unreadable, starting fresh: {e!r}")
+            with contextlib.suppress(OSError):
+                _replace(self.path, self.path.with_suffix(".json.bad"))
+            return self._fresh()
+        if int(st.get("text_version", 1)) < TEXT_VERSION:
+            _migrate_text(st)
         return st
 
     def save(self, st: dict) -> None:
@@ -184,9 +210,12 @@ class Store:
     def last_fire(st: dict) -> datetime | None:
         return datetime.fromisoformat(st["last_fire"]) if st.get("last_fire") else None
 
-    def pick_next(self, st: dict) -> str | None:
-        """Shuffle bag: every active verse once before any repeats."""
+    def pick_next(self, st: dict, valid=None) -> str | None:
+        """Shuffle bag: every active verse once before any repeats. `valid` (an id -> bool
+        check against the Quran text) skips ids that point at nothing, as on Android."""
         active = merge.active_ids(self.catalog, self.user(st))
+        if valid is not None:
+            active = [v for v in active if valid(v)]
         if not active:
             return None
         bag = [v for v in st["bag"] if v in set(active)]
@@ -198,3 +227,20 @@ class Store:
         st["bag"] = bag
         st["last_verse"] = vid
         return vid
+
+
+def _migrate_text(st: dict) -> None:
+    """Saved word ids from before the basmala was dropped from ayah 1 counted it as 4 words."""
+    def one(vid):
+        return migrate_id(vid) if isinstance(vid, str) else None
+
+    user = st["user"]
+    custom = []
+    for vid in user.get("custom", []):
+        new = one(vid)
+        if new and new not in custom:
+            custom.append(new)
+    user["custom"] = custom
+    st["bag"] = [n for n in (one(v) for v in st.get("bag", [])) if n]
+    st["last_verse"] = one(st.get("last_verse") or "") or ""
+    st["text_version"] = TEXT_VERSION

@@ -97,6 +97,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -118,6 +120,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ahmedkirak.rasayel.core.Catalog
 import io.github.ahmedkirak.rasayel.core.Merge
+import io.github.ahmedkirak.rasayel.core.QuranText
 import io.github.ahmedkirak.rasayel.core.Schedule
 import io.github.ahmedkirak.rasayel.core.ScheduleSettings
 import io.github.ahmedkirak.rasayel.core.VerseRef
@@ -139,6 +142,29 @@ private sealed interface Screen {
     data class View(val id: String) : Screen
 }
 
+/** Keeps the open screen across rotation, dark-mode switches and the process being restored. */
+private val ScreenSaver = Saver<Screen, String>(
+    save = {
+        when (it) {
+            Screen.Home -> "home"
+            Screen.Add -> "add"
+            Screen.Settings -> "settings"
+            is Screen.Pick -> "pick:${it.surah}:${it.ayah}"
+            is Screen.View -> "view:${it.id}"
+        }
+    },
+    restore = { v ->
+        val p = v.split(":", limit = 3)
+        when (p[0]) {
+            "add" -> Screen.Add
+            "settings" -> Screen.Settings
+            "pick" -> Screen.Pick(p[1].toInt(), p[2].toInt())
+            "view" -> Screen.View(v.removePrefix("view:"))
+            else -> Screen.Home
+        }
+    },
+)
+
 class MainActivity : ComponentActivity() {
     private val openVerse = mutableStateOf<String?>(null)
     private val resumeTick = mutableIntStateOf(0)
@@ -147,7 +173,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Notifier.ensureChannels(this)
-        handle(intent)
+        // Build the search index off the main thread, before the first search needs it.
+        val app = applicationContext
+        Thread { runCatching { Quran.get(app).warmSearch() } }.start()
+        // Only a fresh start opens the verse from the intent. After rotation, a dark-mode switch
+        // or the process being restored, the saved screen is shown instead: the same intent is
+        // still attached, and opening it again would pull the user back to that verse every time.
+        if (savedInstanceState == null) handle(intent)
         val store = Store(this)
         setContent { App(this, store, openVerse.value, resumeTick.intValue) { openVerse.value = null } }
     }
@@ -162,8 +194,10 @@ class MainActivity : ComponentActivity() {
         handle(intent)
     }
 
+    /** The activity is exported: any app can start it with any extra, so check it's a real verse. */
     private fun handle(intent: Intent?) {
-        intent?.getStringExtra(Notifier.EXTRA_VERSE)?.let { openVerse.value = it }
+        val id = runCatching { intent?.getStringExtra(Notifier.EXTRA_VERSE) }.getOrNull() ?: return
+        if (Quran.get(this).isValid(id)) openVerse.value = id
     }
 }
 
@@ -202,8 +236,9 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
     val cat = store.catalog
     val st by remember { mutableStateOf(store.load()) }
     var rev by remember { mutableIntStateOf(0) }
-    var screen by remember { mutableStateOf<Screen>(Screen.Home) }
-    val fresh = remember { Merge.new(cat, st.user).toSet() }
+    var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Home) }
+    // worked out before the first save marks them seen, and kept across rotation
+    val fresh = rememberSaveable { ArrayList(Merge.new(cat, st.user)) }.toSet()
 
     fun commit() {
         store.saveFromUi(st)
@@ -229,7 +264,9 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
         if (st.user.seenCatalogVersion != cat.version) Merge.markSeen(cat, st.user)
         commit()
     }
-    LaunchedEffect(fromNotification) { fromNotification?.let { screen = Screen.View(it); consumed() } }
+    LaunchedEffect(fromNotification) {
+        fromNotification?.let { if (quran.isValid(it)) screen = Screen.View(it); consumed() }
+    }
     BackHandler(enabled = screen != Screen.Home) { screen = if (screen is Screen.Pick) Screen.Add else Screen.Home }
 
     // read so in-place edits (and returning from system settings) recompose
@@ -367,6 +404,7 @@ private fun HomeScreen(
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
     val exactOk = remember(tick) { Alarms.canExact(ctx) }
+    val notifOk = remember(tick) { Notifier.enabled(ctx) }
     val next = remember(tick) { Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire) }
     var hero by remember(ids) { mutableStateOf(st.lastVerse?.takeIf { it in ids } ?: ids.firstOrNull()) }
 
@@ -384,7 +422,8 @@ private fun HomeScreen(
         },
     ) { pad ->
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 8.dp, bottom = 120.dp),
+            // room for the button and the phone's own navigation bar
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 8.dp, bottom = pad.calculateBottomPadding() + 104.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
@@ -421,6 +460,9 @@ private fun HomeScreen(
                         hero = ids.filter { it != h }.randomOrNull() ?: h
                     })
                 }
+            }
+            if (st.active && needsNotifications(st) && !notifOk) item {
+                NotificationsWarning()
             }
             if (st.settings.mode == "interval" && st.settings.intervalMinutes < 15 && !exactOk) item {
                 ExactWarning()
@@ -531,13 +573,14 @@ private fun AddScreen(q: Quran, back: () -> Unit, onPick: (Int, Int) -> Unit) {
         }
     }) { pad ->
         val sur = surah
+        // fast once the search index is built; MainActivity builds it in the background at start
         val hits = remember(query) { q.search(query) }
         val surahHits = remember(query) {
             val t = query.trim()
             if (t.isEmpty()) q.surahs else q.surahs.filter { it.name.contains(t) || it.n.toString() == t }
         }
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 8.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 8.dp, bottom = pad.calculateBottomPadding() + 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (sur != null) {
@@ -641,16 +684,23 @@ private fun PickScreen(q: Quran, surah: Int, ayah: Int, back: () -> Unit, onAdd:
                     words.forEachIndexed { i, w ->
                         val n = i + 1
                         val on = lo != null && hi != null && n in lo..hi
+                        // A waqf mark stands alone in the text but isn't a word: it can't start or
+                        // end a part (word numbers still count it, so saved ids stay the same).
+                        val mark = QuranText.isMark(w)
                         Text(
                             w, fontFamily = QuranFont, fontSize = 23.sp,
-                            color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                            color = when {
+                                on -> MaterialTheme.colorScheme.onPrimaryContainer
+                                mark -> LocalExtra.current.muted
+                                else -> MaterialTheme.colorScheme.onSurface
+                            },
                             modifier = Modifier.clip(RoundedCornerShape(10.dp))
                                 .background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                                .clickable {
+                                .then(if (mark) Modifier else Modifier.clickable {
                                     endAyah = ayah
                                     if (from == null || to != null) { from = n; to = null } else to = n
-                                }
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                })
+                                .padding(horizontal = if (mark) 2.dp else 6.dp, vertical = 2.dp),
                         )
                     }
                 }
@@ -695,6 +745,10 @@ private fun NotificationMock(label: String, text: String) {
 
 @Composable
 private fun ViewScreen(q: Quran, id: String, back: () -> Unit) {
+    if (!q.isValid(id)) { // never expected: ids are checked before they get here
+        LaunchedEffect(id) { back() }
+        return
+    }
     val ref = VerseRef.parse(id)
     val x = LocalExtra.current
     var sharing by remember { mutableStateOf(false) }
@@ -757,6 +811,7 @@ private fun SettingsScreen(
     val next = remember(tick, s) { Schedule.nextFire(LocalDateTime.now(), s, st.lastFire) }
     val exactOk = remember(tick) { Alarms.canExact(ctx) }
     val overlayOk = remember(tick) { Popup.allowed(ctx) }
+    val notifOk = remember(tick) { Notifier.enabled(ctx) }
     // Android 13+ blocks this permission for apps installed outside a store until the user
     // allows "restricted settings" in App info. We can't do it for them, but we can walk them through it.
     var overlayAsked by remember { mutableStateOf(false) }
@@ -887,6 +942,10 @@ private fun SettingsScreen(
 
             // ---- display
             SectionCard("شكل الرسالة") {
+                if (needsNotifications(st) && !notifOk) {
+                    NotificationsWarning()
+                    Spacer(Modifier.height(12.dp))
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OptionCard("نوتفكيشن", "فوق، زي الرسايل", Icons.Filled.Notifications, st.display == "notification", Modifier.weight(1f)) {
                         onChange { it.display = "notification" }
@@ -1043,6 +1102,20 @@ private fun OptionCard(title: String, desc: String, icon: ImageVector, selected:
         Spacer(Modifier.height(10.dp))
         Text(title, style = MaterialTheme.typography.titleSmall, color = if (selected) c.onPrimaryContainer else c.onSurface)
         Text(desc, fontSize = 12.sp, lineHeight = 17.sp, color = if (selected) c.onPrimaryContainer.copy(alpha = .8f) else LocalExtra.current.muted)
+    }
+}
+
+/** Notifications carry the verse, or catch it when a pop-up can't show. */
+private fun needsNotifications(st: AppState) = st.display == "notification" || st.popupFallback
+
+/** Notifications are off (permission refused, or turned off for the app): nothing would arrive. */
+@Composable
+private fun NotificationsWarning() {
+    val ctx = LocalContext.current
+    PermissionRow("النوتفكيشن مقفولة، فالآيات مش هتوصلك", "افتحها لـ «رسايل» من إعدادات الموبايل.") {
+        ctx.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName),
+        )
     }
 }
 
