@@ -57,7 +57,8 @@ page and the Play Data safety answers promise it.
 ## Two implementations, one set of rules
 
 The Python core (`windows/rasayel/core`) is the **reference**. `Core.kt` is a line-for-line port.
-Both are tested against the same vectors in `data/*_tests.json`, so they can't drift.
+Both are tested against the same vectors in `data/*_tests.json`, so they can't drift. Their
+behaviour must stay identical: a fix in one core goes into the other in the same PR.
 
 If you change schedule or merge rules: change Python first, run
 `python tools/gen_test_vectors.py`, check the JSON diff by eye, then port to `Core.kt` and make
@@ -75,6 +76,11 @@ both test suites pass. Never hand-edit the vector files to make a test pass.
 - Verse text shown in the app, notifications, pop-ups and share images must come from this file,
   never typed by hand or generated. Don't let an AI "write out" a verse anywhere in the code,
   store listing or docs: quote by id and load the text.
+- Any display cleanup (for example, not showing a basmala that the text puts at the start of
+  ayah 1) must happen in code at load or display time, never in the file.
+- **Word numbers in ids depend on tokenisation**: `2:286#1-9` means words split on single
+  spaces of the Tanzil line, and waqf/pause marks count as words. Changing how a line is split
+  (in either core) silently breaks every saved partial id, defaults and users' own. Don't.
 - Search normalises Arabic (diacritics, letter forms) only for matching; displayed text is the
   original.
 - Attribution to Tanzil and the font must stay in the app and in `ATTRIBUTION.md`.
