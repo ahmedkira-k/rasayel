@@ -1,5 +1,6 @@
 package io.github.ahmedkirak.rasayel
 
+import android.app.Activity
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -9,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,11 +47,31 @@ class OpenFromNotificationTest {
     @Test fun tcN03_theRealNotificationTapOpensTheVerse() {
         Notifier.showVerse(Env.ctx, "2:186#5-6")
         val n = Env.awaitVerseNotification()!!.notification
-        ActivityScenario.launch(MainActivity::class.java).use {
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            var first: Activity? = null
+            sc.onActivity { first = it }
             n.contentIntent.send()
             compose.waitUntil(5_000) {
                 compose.onAllNodesWithText("الجزء الملوّن هو اللي اخترته، ومعروض في سياق الآية كاملة.").fetchSemanticsNodes().isNotEmpty()
             }
+            // The tap starts the app with NEW_TASK, so it can open a second screen in a task of
+            // its own instead of reusing the first one. Close that one too: left open, it keeps
+            // the first screen paused behind it, where the scenario may fail to close it.
+            closeAllBut(first)
+        }
+    }
+
+    private fun closeAllBut(keep: Activity?) {
+        fun others(): List<Activity> {
+            val reg = ActivityLifecycleMonitorRegistry.getInstance()
+            return Stage.values().filter { it != Stage.DESTROYED }
+                .flatMap { reg.getActivitiesInStage(it) }.filter { it is MainActivity && it !== keep }
+        }
+        Env.inst.runOnMainSync { others().forEach { it.finish() } }
+        Env.waitUntil(10_000) {
+            var none = false
+            Env.inst.runOnMainSync { none = others().isEmpty() }
+            none
         }
     }
 
