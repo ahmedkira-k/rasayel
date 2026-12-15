@@ -1,6 +1,7 @@
 package io.github.ahmedkirak.rasayel
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.ahmedkirak.rasayel.core.Arabic
 import io.github.ahmedkirak.rasayel.core.VerseRef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,5 +82,22 @@ class QuranDataTest {
 
     @Test fun tcQ11_wordsSplitOnSpaces() {
         assertEquals(4, q.words(1, 2).size)
+    }
+
+    @Test fun tcQ12_basmalaIsNotPartOfAyah1() {
+        // the shipped file keeps it in front of ayah 1; the app drops it on load
+        val raw = Env.ctx.assets.open("quran-simple.txt").bufferedReader().useLines { l ->
+            l.filter { it.contains("|1|") && !it.startsWith("#") }.associate { it.substringBefore("|").toInt() to it.split("|", limit = 3)[2].trim() }
+        }
+        assertEquals(raw[1], q.ayah(1, 1)) // al-Fatiha: the basmala IS ayah 1
+        assertEquals(raw[9], q.ayah(9, 1)) // at-Tawba has none
+        assertEquals("قل هو الله احد", Arabic.normalize(q.ayah(112, 1)))
+        assertEquals("الم", Arabic.normalize(q.ayah(2, 1)))
+        (1..114).filter { it != 1 && it != 9 }.forEach { s ->
+            assertEquals("surah $s", "بسم", Arabic.normalize(raw.getValue(s).split(" ")[0]))
+            assertFalse("surah $s still has it", Arabic.normalize(q.ayah(s, 1)).startsWith("بسم الله الرحمن الرحيم"))
+            assertEquals("surah $s", raw.getValue(s).split(" ").size - 4, q.words(s, 1).size)
+        }
+        assertTrue(q.isValid("112:1#1-4")); assertFalse(q.isValid("112:1#1-5"))
     }
 }

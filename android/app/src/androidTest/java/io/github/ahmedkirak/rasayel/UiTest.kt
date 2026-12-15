@@ -269,4 +269,11 @@ class UiTest {
         text("الرسايل شغّالة").assertExists()
         assertFalse(Env.state().log.any { it.msg.startsWith("خطأ") })
     }
+
+    @Test fun tcU32_rotationKeepsTheOpenScreen() {
+        openSettings()
+        compose.activityRule.scenario.recreate()
+        text("الإعدادات").assertExists()
+        text("الرسايل توصل إمتى؟").assertExists()
+    }
 }

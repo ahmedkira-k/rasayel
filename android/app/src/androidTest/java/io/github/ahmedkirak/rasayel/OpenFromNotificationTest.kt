@@ -2,12 +2,14 @@ package io.github.ahmedkirak.rasayel
 
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -50,4 +52,20 @@ class OpenFromNotificationTest {
         }
     }
 
+    @Test fun tcN04_rotationDoesNotReopenTheVerse() {
+        open("1:2").use { sc ->
+            compose.onNodeWithText(Quran.get(Env.ctx).ayah(1, 2)).assertExists()
+            compose.onNodeWithContentDescription("رجوع").performClick()
+            compose.onNodeWithText("آياتي").assertExists()
+            sc.recreate() // what rotation or a dark-mode switch does
+            compose.onNodeWithText("آياتي").assertExists()
+            assertTrue(compose.onAllNodesWithContentDescription("شارك").fetchSemanticsNodes().isEmpty()) // not on the verse
+        }
+    }
+
+    @Test fun tcN05_badVerseIdOpensHomeInsteadOfCrashing() {
+        for (bad in listOf("999:1", "2:1#1-99", "nonsense", "")) {
+            open(bad).use { compose.onNodeWithText("آياتي").assertExists() }
+        }
+    }
 }

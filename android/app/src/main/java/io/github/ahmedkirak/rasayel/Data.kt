@@ -5,6 +5,7 @@ import io.github.ahmedkirak.rasayel.core.Arabic
 import io.github.ahmedkirak.rasayel.core.Catalog
 import io.github.ahmedkirak.rasayel.core.CatalogEntry
 import io.github.ahmedkirak.rasayel.core.Merge
+import io.github.ahmedkirak.rasayel.core.QuranText
 import io.github.ahmedkirak.rasayel.core.ScheduleSettings
 import io.github.ahmedkirak.rasayel.core.UserState
 import io.github.ahmedkirak.rasayel.core.VerseRef
@@ -47,6 +48,9 @@ class Quran private constructor(
 
     fun isValid(id: String): Boolean = runCatching { isValid(VerseRef.parse(id)) }.getOrDefault(false)
 
+    /** Search reads a normalized copy of all 6236 ayat; build it ahead, off the main thread. */
+    fun warmSearch() { normalized.size }
+
     fun search(q: String, limit: Int = 50): List<Pair<Int, Int>> {
         val n = Arabic.normalize(q)
         if (n.length < 2) return emptyList()
@@ -72,7 +76,9 @@ class Quran private constructor(
                 lines.forEach { line ->
                     if (line.isBlank() || line.startsWith("#")) return@forEach
                     val p = line.split("|", limit = 3)
-                    map[key(p[0].toInt(), p[1].toInt())] = p[2].trim()
+                    val s = p[0].toInt()
+                    val a = p[1].toInt()
+                    map[key(s, a)] = QuranText.stripBasmala(s, a, p[2].trim())
                 }
             }
             val arr = JSONArray(ctx.assets.open("surahs.json").bufferedReader().readText())
@@ -109,6 +115,8 @@ data class AppState(
     val log: MutableList<String> = mutableListOf(),
     var pendingPopup: String? = null,     // a pop-up missed because the phone was locked, still being retried
     var pendingUntil: LocalDateTime? = null,
+    var textVersion: Int = QuranText.TEXT_VERSION, // word numbering of saved ids (see QuranText)
+    var announcedCatalogVersion: Int = 0,  // last catalog whose new verses got a notification
 )
 
 /**
@@ -136,7 +144,7 @@ class Store(private val ctx: Context) {
 
     /** First run: everything shipped counts as already seen, no "new verses" banner. */
     private fun fresh(): AppState {
-        val st = AppState()
+        val st = AppState(announcedCatalogVersion = catalog.version)
         Merge.markSeen(catalog, st.user)
         save(st)
         return st
@@ -184,7 +192,21 @@ class Store(private val ctx: Context) {
             log = o.optJSONArray("log").strings().toMutableList(),
             pendingPopup = o.optString("pending_popup", "").takeIf { it.isNotEmpty() },
             pendingUntil = o.optString("pending_until", "").takeIf { it.isNotEmpty() }?.let(LocalDateTime::parse),
-        )
+            textVersion = o.optInt("text_version", 1),
+            announcedCatalogVersion = o.optInt("announced_catalog_version", 0),
+        ).also { if (it.textVersion < QuranText.TEXT_VERSION) migrateText(it) }
+    }
+
+    /** Saved word ids from before the basmala was dropped from ayah 1 counted it as 4 words. */
+    private fun migrateText(st: AppState) {
+        val custom = st.user.custom.mapNotNull { QuranText.migrateId(it) }.distinct()
+        st.user.custom.apply { clear(); addAll(custom) }
+        val bag = st.bag.mapNotNull { QuranText.migrateId(it) }
+        st.bag.apply { clear(); addAll(bag) }
+        st.lastVerse = st.lastVerse?.let { QuranText.migrateId(it) }
+        st.pendingPopup = st.pendingPopup?.let { QuranText.migrateId(it) }
+        if (st.pendingPopup == null) st.pendingUntil = null
+        st.textVersion = QuranText.TEXT_VERSION
     }
 
     fun save(st: AppState): Unit = synchronized(StateLock) {
@@ -216,6 +238,8 @@ class Store(private val ctx: Context) {
             .put("log", JSONArray(st.log))
             .put("pending_popup", st.pendingPopup ?: "")
             .put("pending_until", st.pendingUntil?.toString() ?: "")
+            .put("text_version", st.textVersion)
+            .put("announced_catalog_version", st.announcedCatalogVersion)
         val tmp = File(ctx.filesDir, "state.json.tmp")
         tmp.writeText(o.toString(1))
         if (!tmp.renameTo(file)) { // shouldn't happen on Android; don't lose the write if it does
@@ -237,6 +261,7 @@ class Store(private val ctx: Context) {
             st.log.clear(); st.log.addAll(disk.log)
             st.pendingPopup = disk.pendingPopup
             st.pendingUntil = disk.pendingUntil
+            st.announcedCatalogVersion = disk.announcedCatalogVersion
             disk.user.seenCatalogVersion = st.user.seenCatalogVersion
             disk.user.disabledDefaults.apply { clear(); addAll(st.user.disabledDefaults) }
             disk.user.custom.apply { clear(); addAll(st.user.custom) }

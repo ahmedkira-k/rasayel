@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 from rasayel.app import system
 from rasayel.app.store import Store, data_dir
 from rasayel.core import merge
+from rasayel.core.ids import parse
 from rasayel.core.quran import Quran
 from rasayel.core.schedule import next_fire
 
@@ -77,7 +78,7 @@ class TrayApp:
             if expect_last is not TrayApp._ANY and (
                     st.get("last_fire", "") != expect_last or not st["settings"].get("active", True)):
                 return False
-            vid = self.store.pick_next(st)
+            vid = self.store.pick_next(st, valid=self._valid)
             st["last_fire"] = datetime.now().replace(second=0, microsecond=0).isoformat(timespec="minutes")
             self._log(st, f"{why}نوتفكيشن · {vid}" if vid else "مفيش آيات شغالة")
         if vid:
@@ -85,10 +86,21 @@ class TrayApp:
                          on_click=lambda: system.open_manager("--verse", vid))
         return True
 
+    def _valid(self, vid: str) -> bool:
+        try:
+            return self.quran.is_valid(parse(vid))
+        except ValueError:
+            return False
+
     def _announce_new(self) -> None:
-        st = self.store.load()
-        fresh = merge.new_ids(self.store.catalog, Store.user(st))
-        if fresh:  # stays until the user opens the manager (which marks them seen)
+        version = self.store.catalog["catalog_version"]
+        with self.store.edit() as st:
+            fresh = merge.new_ids(self.store.catalog, Store.user(st))
+            # Once per catalog version, not on every start until the manager is opened.
+            if int(st.get("announced_catalog_version", 0)) >= version:
+                fresh = []
+            st["announced_catalog_version"] = version
+        if fresh:  # the "new" badges stay until the user opens the manager (which marks them seen)
             system.toast(f"اتضافت {len(fresh)} آيات جديدة وشغالة",
                          "لو مش عايز أي واحدة منهم، ادخل شيلها.",
                          on_click=lambda: system.open_manager("--new"))

@@ -251,3 +251,46 @@ object Arabic {
     fun normalize(s: String): String =
         DIACRITICS.replace(s, "").map { MAP[it] ?: it }.joinToString("").replace(Regex("\\s+"), " ").trim()
 }
+
+// ---------------------------------------------------------------- text
+
+/**
+ * The Tanzil file starts ayah 1 of every surah except al-Fatiha (where it IS the ayah) and
+ * at-Tawba (which has none) with the basmala. It is not part of that ayah, so it is dropped
+ * when the text is loaded; the file itself stays exactly as Tanzil ships it.
+ * Same as windows/rasayel/core/quran.py, checked against data/text_tests.json.
+ */
+object QuranText {
+    const val BASMALA_WORDS = 4
+    private val NO_STRIP = setOf(1, 9)
+
+    /** Text version of saved word ids: 1 = word numbers counted the basmala, 2 = they don't. */
+    const val TEXT_VERSION = 2
+
+    // Waqf and section marks stand alone between spaces in the Tanzil text, so they count as
+    // "words" in ids. They can't be chosen as the first or last word of a part.
+    private val MARKS = Regex("^[ۖ-ۜ۞۩]+$")
+
+    fun stripBasmala(s: Int, a: Int, text: String): String {
+        if (a != 1 || s in NO_STRIP) return text
+        val words = text.split(" ")
+        if (words.size <= BASMALA_WORDS || Arabic.normalize(words[0]) != "بسم") return text
+        return words.drop(BASMALA_WORDS).joinToString(" ")
+    }
+
+    /**
+     * A saved id from text version 1 (word numbers counted the basmala) in today's numbering.
+     * Null if it can't be kept: a bad id, or a part that was only the basmala.
+     */
+    fun migrateId(id: String): String? {
+        val ref = runCatching { VerseRef.parse(id) }.getOrNull() ?: return null
+        if (!ref.isPartial || ref.start != 1 || ref.surah in NO_STRIP) return ref.toId()
+        val wt = ref.wordTo!! - BASMALA_WORDS
+        if (wt < 1) return null
+        val wf = maxOf(1, ref.wordFrom!! - BASMALA_WORDS)
+        return VerseRef(ref.surah, 1, 1, wf, wt).toId()
+    }
+
+    /** A waqf/section mark standing alone, not a real word. */
+    fun isMark(word: String): Boolean = MARKS.matches(word)
+}

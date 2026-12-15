@@ -14,6 +14,8 @@ import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +37,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -50,6 +56,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -244,8 +253,17 @@ object ShareCard {
 fun ShareSheet(text: String, label: String, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     var style by remember { mutableStateOf(ShareCard.saved(ctx)) }
-    val previews = remember(text, label) {
-        ShareCard.Style.entries.associateWith { ShareCard.render(ctx, it, text, label, 270, 480).asImageBitmap() }
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    // Drawing eleven designs (each fitting the verse) is too slow for the main thread:
+    // draw them in the background, the chosen one first, and show each as it's ready.
+    val previews = remember(text, label) { mutableStateMapOf<ShareCard.Style, ImageBitmap>() }
+    LaunchedEffect(text, label) {
+        val order = listOf(style) + ShareCard.Style.entries.filter { it != style }
+        for (s in order) {
+            if (s in previews) continue
+            previews[s] = withContext(Dispatchers.Default) { ShareCard.render(ctx, s, text, label, 270, 480).asImageBitmap() }
+        }
     }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
@@ -266,7 +284,9 @@ fun ShareSheet(text: String, label: String, onDismiss: () -> Unit) {
                                 .semantics { selected = on; contentDescription = s.title }
                                 .clickable { style = s },
                         ) {
-                            Image(previews.getValue(s), null, Modifier.size(width = 108.dp, height = 192.dp))
+                            val img = previews[s]
+                            if (img != null) Image(img, null, Modifier.size(width = 108.dp, height = 192.dp))
+                            else Box(Modifier.size(width = 108.dp, height = 192.dp).background(MaterialTheme.colorScheme.surfaceVariant))
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(s.title, style = MaterialTheme.typography.labelMedium,
@@ -276,11 +296,20 @@ fun ShareSheet(text: String, label: String, onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(18.dp))
             Button(
+                enabled = !busy,
                 onClick = {
+                    busy = true
                     ShareCard.save(ctx, style)
-                    val f = ShareCard.write(ctx, style, text, label)
-                    ctx.startActivity(Intent.createChooser(ShareCard.imageIntent(ctx, f), "شارك الآية"))
-                    onDismiss()
+                    val chosen = style
+                    scope.launch { // the full-size picture takes a moment to draw and compress
+                        try {
+                            val f = withContext(Dispatchers.IO) { ShareCard.write(ctx, chosen, text, label) }
+                            ctx.startActivity(Intent.createChooser(ShareCard.imageIntent(ctx, f), "شارك الآية"))
+                            onDismiss()
+                        } finally {
+                            busy = false
+                        }
+                    }
                 },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(50.dp),
             ) { Text("شارك كصورة") }
