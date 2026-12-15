@@ -6,7 +6,7 @@ on:
   pull_request:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: windows-${{ github.ref }}
   cancel-in-progress: true
@@ -15,15 +15,16 @@ jobs:
     runs-on: windows-latest
     defaults: { run: { shell: bash } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: { python-version: "3.12" }
       - name: Test + package
         run: |
           set -o pipefail
           {
             python tools/fetch_quran.py && python tools/validate_data.py &&
-            cd windows && pip install -q -e ".[dev]" && python -m pytest -q &&
+            cd windows && bash ../.github/scripts/windows-deps.sh && python -m pytest -q &&
             python make_icon.py &&
             pyinstaller --noconfirm --windowed --name Rasayel --icon rasayel.ico \
               --add-data "../data/verses.json;data" --add-data "../data/surahs.json;data" \
@@ -40,16 +41,42 @@ jobs:
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path windows/dist/Rasayel -DestinationPath Rasayel-windows-preview.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: rasayel-windows, path: Rasayel-windows-preview.zip }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: { name: windows-log, path: windows.log, if-no-files-found: ignore, retention-days: 3 }
+
+  preview:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the "preview" release
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: rasayel-windows }
       - name: Publish to the "preview" release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}" }
         run: |
-          gh release view preview >/dev/null 2>&1 || gh release create preview --prerelease --title "Preview (آخر نسخة تجريبية)" \
-            --notes "نسخة تجريبية بتتحدث تلقائي مع كل تعديل. للتجربة بس." || true
-          gh release upload preview Rasayel-windows-preview.zip --clobber
+          gh release view preview --repo "$REPO" >/dev/null 2>&1 || gh release create preview --repo "$REPO" --prerelease \
+            --title "Preview (آخر نسخة تجريبية)" --notes "نسخة تجريبية بتتحدث تلقائي مع كل تعديل. للتجربة بس." || true
+          gh release upload preview Rasayel-windows-preview.zip --repo "$REPO" --clobber
+
+  report:
+    needs: [build, preview]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # pushes to the ci-status branch
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: windows-log }
+        continue-on-error: true
       - name: Report
-        if: always() && github.event_name != 'pull_request'
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: .github/scripts/report.sh windows ${{ job.status }} windows.log
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ (needs.build.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.preview.result)) && 'success' || 'failure' }}
+        run: .github/scripts/report.sh windows "$STATUS" windows.log

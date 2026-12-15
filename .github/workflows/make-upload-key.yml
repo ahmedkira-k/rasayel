@@ -1,0 +1,56 @@
+name: make-upload-key
+# Makes the Google Play upload key right here on GitHub's machine and saves it straight
+# into the "release" environment's secrets. Nobody sees the key or its password: not in
+# the log, not in the repo, not in any chat. Run it once from the phone:
+# Actions -> make-upload-key -> Run workflow (on main), type yes.
+# Needs a temporary secret ADMIN_TOKEN in the "release" environment: a fine-grained token
+# for this repository only, with "Environments: Read and write", expiring in a day.
+# Delete that secret and the token right after. Prints only the certificate fingerprint.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "yes" to make the upload key'
+        required: true
+      replace:
+        description: 'Only if a key already exists and must be replaced: type "replace"'
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  make:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - name: Make the key and save it as environment secrets
+        env:
+          GH_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          REPO: ${{ github.repository }}
+          CONFIRM: ${{ inputs.confirm }}
+          REPLACE: ${{ inputs.replace }}
+          HAS_KEY: ${{ secrets.UPLOAD_KEYSTORE_B64 != '' }}
+        run: |
+          set -euo pipefail
+          [ "$CONFIRM" = "yes" ] || { echo "::error::type yes to make the key"; exit 1; }
+          [ -n "$GH_TOKEN" ] || { echo "::error::ADMIN_TOKEN is not set in the release environment"; exit 1; }
+          if [ "$HAS_KEY" = "true" ] && [ "$REPLACE" != "replace" ]; then
+            echo "::error::An upload key already exists. Replacing it means asking Google for an upload key reset. Type replace only if you mean that."; exit 1
+          fi
+          umask 077
+          dir="$(mktemp -d)"; ks="$dir/upload.p12"
+          trap 'rm -rf "$dir"' EXIT
+          PW="$(openssl rand -hex 24)" # 192 random bits
+          echo "::add-mask::$PW"
+          [ "${#PW}" -eq 48 ]
+          export PW
+          keytool -genkeypair -noprompt -alias upload -keyalg RSA -keysize 4096 -validity 10000 \
+            -storetype PKCS12 -keystore "$ks" -storepass:env PW -keypass:env PW \
+            -dname "CN=Rasayel upload key, O=Rasayel" >/dev/null 2>&1
+          base64 -w0 "$ks" | gh secret set UPLOAD_KEYSTORE_B64 --env release --repo "$REPO"
+          printf '%s' "$PW" | gh secret set UPLOAD_KEYSTORE_PASSWORD --env release --repo "$REPO"
+          echo "Saved in the release environment:"
+          gh secret list --env release --repo "$REPO" | cut -f1 | grep UPLOAD_
+          echo "Upload key certificate (public, safe to share):"
+          keytool -list -v -keystore "$ks" -storepass:env PW -alias upload | grep -E "Owner|Valid|SHA256:"
