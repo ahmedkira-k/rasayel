@@ -20,3 +20,4 @@ Permissions and why:
 • Display over other apps (optional): only for the on-screen card.
 
 Rasayel is open source (GPL-3.0) and non-profit. Code on GitHub: ahmedkira-k/rasayel
+Website: rasayel.ahmedkira.dev

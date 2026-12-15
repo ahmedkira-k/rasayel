@@ -14,7 +14,7 @@ import webview
 from rasayel.app.store import Store, data_dir
 from rasayel.core import merge
 from rasayel.core.ids import VerseRef, parse
-from rasayel.core.quran import Quran, is_mark
+from rasayel.core.quran import Quran, display, is_mark
 
 TIME = re.compile(r"^([01]?[0-9]|2[0-3]):[0-5][0-9]$")
 # The settings the manager window owns. "active" is not one of them: it has its own call
@@ -91,11 +91,11 @@ class Api:
         return self._edit(merge.restore_defaults)
 
     def search(self, text: str) -> list[dict]:
-        return [{"s": s, "a": a, "label": f"{self.q.surah_name(s)} · {a}", "text": self.q.ayah(s, a)}
+        return [{"s": s, "a": a, "label": f"{self.q.surah_name(s)} · {a}", "text": display(self.q.ayah(s, a))}
                 for s, a in self.q.search(text)]
 
     def surah(self, n: int) -> list[str]:
-        return [self.q.ayah(n, a) for a in range(1, self.q.surahs[n - 1]["ayat"] + 1)]
+        return [display(self.q.ayah(n, a)) for a in range(1, self.q.surahs[n - 1]["ayat"] + 1)]
 
     def preview(self, s: int, a: int, end: int, wf: int | None, wt: int | None) -> dict:
         ref = VerseRef(s, a, a, wf, wt) if wf else VerseRef(s, a, max(a, end))
@@ -246,7 +246,7 @@ async function rm(id){await api().remove(id);await home();toast('اتشالت ا
 async function openV(id){const f=await api().focus(id);showFocus(f)}
 function showFocus(f){$('#m').innerHTML=`<div class="head"><button class="ibtn" onclick="home()">→</button></div>
   <div style="text-align:center;padding:10px 20px"><div style="color:var(--gold);font-size:20px">✦</div><p><span class="pill">${esc(f.label)}</span></p>
-  <div class="q" style="font-size:30px">${f.from?f.words.map((w,i)=>`<span style="color:${i+1>=f.from&&i+1<=f.to?'var(--p)':'var(--m)'}">${esc(w)}</span>`).join(' '):esc(f.text)}</div>
+  <div class="q" style="font-size:30px">${f.from?f.words.map((w,i)=>w==='\u06DE'?'':`<span style="color:${i+1>=f.from&&i+1<=f.to?'var(--p)':'var(--m)'}">${esc(w)}</span>`).join(' '):esc(f.text)}</div>
   ${f.from?'<p class="muted">الجزء الملوّن هو اللي اخترته، ومعروض في سياق الآية كاملة.</p>':''}</div>`}
 function add(){
   $('#m').innerHTML=`<div class="head"><button class="ibtn" onclick="home()">→</button><h1 style="font-size:22px">أضف آية</h1></div>
@@ -265,7 +265,7 @@ async function render(){const p=await api().preview(P.s,P.a,P.end,P.wf,P.wt);
   const lo=P.wf?Math.min(P.wf,P.wt||P.wf):0,hi=P.wf?Math.max(P.wf,P.wt||P.wf):0;
   $('#m').innerHTML=`<div class="head"><button class="ibtn" onclick="add()">→</button><h1 style="font-size:22px">اختار اللي يوصلك</h1></div>
    <div class="sec"><span class="pill">${esc(INIT.surahs[P.s-1].name)} · ${P.a}</span><p class="muted">ⓘ عايز جزء بس؟ دوس على أول كلمة وبعدين آخر كلمة.</p>
-   <div class="q">${p.words.map((w,i)=>p.marks[i]?`<span class="w mk ${i+1>=lo&&i+1<=hi?'on':''}">${esc(w)}</span>`:`<span class="w ${i+1>=lo&&i+1<=hi?'on':''}" onclick="word(${i+1})">${esc(w)}</span>`).join('')}</div>
+   <div class="q">${p.words.map((w,i)=>w==='\u06DE'?'':p.marks[i]?`<span class="w mk ${i+1>=lo&&i+1<=hi?'on':''}">${esc(w)}</span>`:`<span class="w ${i+1>=lo&&i+1<=hi?'on':''}" onclick="word(${i+1})">${esc(w)}</span>`).join('')}</div>
    ${P.wf?'<button class="btn out" onclick="P.wf=P.wt=null;render()">ارجع للآية كاملة</button>':
     (P.a<p.max?`<div class="row" style="margin-top:10px"><div style="flex:1"><b>كمّل لحد آية ${P.end}</b><div class="muted">لو المعنى محتاج الآيات اللي بعدها</div></div>
       <button class="ibtn" onclick="P.end=Math.max(P.a,P.end-1);render()">−</button><button class="ibtn" onclick="P.end=Math.min(${p.max},P.a+5,P.end+1);render()">+</button></div>`:'')}</div>

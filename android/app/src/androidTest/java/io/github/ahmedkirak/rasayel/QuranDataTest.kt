@@ -2,6 +2,7 @@ package io.github.ahmedkirak.rasayel
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ahmedkirak.rasayel.core.Arabic
+import io.github.ahmedkirak.rasayel.core.QuranText
 import io.github.ahmedkirak.rasayel.core.VerseRef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,6 +55,15 @@ class QuranDataTest {
         assertEquals(q.words(2, 186).subList(4, 6).joinToString(" "), q.text(VerseRef.parse("2:186#5-6")))
         assertEquals(q.words(1, 2).subList(1, 3).joinToString(" "), q.text(VerseRef.parse("1:2#2-3")))
         assertEquals(2, q.text(VerseRef.parse("2:186#5-6")).split(" ").size)
+    }
+
+    @Test fun tcQ06b_rubMarkHiddenButStillCounted() {
+        // The loaded text keeps ۞ (so word numbers in ids don't move); shown text drops it.
+        assertEquals(QuranText.RUB_MARK, q.words(15, 49).first())
+        assertFalse(q.text(VerseRef.parse("15:49")).contains(QuranText.RUB_MARK))
+        assertFalse(q.text(VerseRef.parse("39:52-53")).contains(QuranText.RUB_MARK))
+        assertEquals(q.text(VerseRef.parse("15:49#2-3")), q.text(VerseRef.parse("15:49#1-3")))
+        assertTrue(q.isValid(VerseRef.parse("15:49#1-7")))
     }
 
     @Test fun tcQ07_runOfAyatIsNumbered() {

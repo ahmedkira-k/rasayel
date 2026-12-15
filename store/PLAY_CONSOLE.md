@@ -6,7 +6,7 @@
 
 - **الكود جاهز من ناحية جوجل:** `targetSdk = 36`، وده المطلوب لأي أبلكيشن جديد من 31 أغسطس 2026.
 - **مفيش مكتبات native**، فشرط الـ 16 KB page size مش بيأثر.
-- **ملف الرفع (من الموبايل):** في GitHub افتح Actions ← release ← Run workflow، سيب الفرع main واكتب `1.0.0` ودوس Run. لما يخلص أخضر (حوالي 10 دقايق) هتلاقي في Releases ← `v1.0.0` الملف `rasayel-v1.0.0.aab` موقّع، وده اللي بيترفع على Play. الـ workflow بيعمل الـ tag والـ Release لوحده.
+- **ملف الرفع (من الموبايل):** في GitHub افتح Actions ← release ← Run workflow، سيب الفرع main واكتب `1.0.1` ودوس Run. لما يخلص أخضر (حوالي 10 دقايق) هتلاقي في Releases ← `v1.0.1` الملف `rasayel-v1.0.1.aab` موقّع، وده اللي بيترفع على Play. **متستخدمش `v1.0.0`:** اتوقّع بالمفتاح القديم قبل ما يتغيّر. الـ workflow بيعمل الـ tag والـ Release لوحده.
 - **كل رفعة بعد كده رقم أكبر:** `1.0.1` ثم `1.0.2`… والـ versionCode بيزيد لوحده (دقايق من 2025)، فمفيش حاجة تتظبط بإيدك.
 - **مفيش AD_ID ولا INTERNET** في الـ manifest، فإجابات الإعلانات والبيانات كلها «لأ».
 
@@ -22,7 +22,7 @@
 
 ## 2) مفتاح التوقيع (Play App Signing): قرار ليك
 
-الـ AAB متوقّع بالمفتاح اللي في الريبو، وده هيبقى **upload key**. جوجل بعد كده بتوقّع النسخة اللي بتنزل للناس بمفتاح تاني اسمه app signing key. عندك اختيارين:
+الـ AAB متوقّع بمفتاح الرفع اللي في GitHub Secrets (الـ Environment اسمه `release`، ومش موجود في الريبو)، وده هيبقى **upload key**. جوجل بعد كده بتوقّع النسخة اللي بتنزل للناس بمفتاح تاني اسمه app signing key. عندك اختيارين:
 
 1. **تسيب جوجل تعمل المفتاح (الافتراضي، وده اللي أنصح بيه).** أسهل وأأمن. العيب الوحيد: الـ APK اللي على GitHub Releases هيبقى توقيعه مختلف عن نسخة Play، فاللي متسطّب عنده نسخة GitHub لازم يمسحها الأول قبل ما ينزل من Play (والاختيارات بتتمسح معاها). الحل: من أول ما تنزل على Play، صفحة الـ README تقول «نزّل من Play»، أو تنزّل الـ universal APK من Play Console وتحطه على GitHub.
 2. **ترفع مفتاحك إنت كـ app signing key** (من Change key في نفس الصفحة). كده نسخة Play ونسخة GitHub نفس التوقيع. جوجل بتنصح إن الـ upload key يبقى مختلف عنه، فهتحتاج تعمل upload key جديد.
@@ -46,13 +46,14 @@
 - **الأيقونة وصورة الغلاف** بيتعملوا من جديد بـ `python tools/make_store_art.py`.
 - **السكرينشوتس** (8، بالترتيب اللي في أسماء الملفات) بتتعمل من الأبلكيشن نفسه على إيميوليتور بالعربي بـ `StoreShotsTest`. عشان تصوّرها من جديد: Actions ← store-screenshots ← Run workflow على أي فرع غير main، وهي بتتحط في الفولدر على الفرع ده. قبل ما تتحط، `tools/finish_shots.py` بيشيل منها الشفافية (جوجل عايزة PNG 24-bit) وبيقص تحت `2_popup` عشان أيقونات Chrome وبحث جوجل متظهرش.
 - **App category:** Lifestyle (البديل: Books & Reference).
-- **Contact details:** إيميل للتواصل **إجباري وبيظهر للناس**. اختار إيميل تحب يبقى عام. الموقع (اختياري): `https://github.com/ahmedkira-k/rasayel`.
+- **Contact details:** Email: `rasayel@ahmedkira.dev` (إجباري وبيظهر للناس). Website: `https://rasayel.ahmedkira.dev`.
 
 ## 4) App content (محتوى الأبلكيشن)
 
 ### Privacy policy
-- `https://ahmedkira-k.github.io/rasayel/privacy.html`
-- بيشتغل بعد ما PR #7 يتدمج وتفعّل GitHub Pages: Settings ← Pages ← Source: Deploy from a branch ← `main` و`/docs` ← Save. افتح اللينك واتأكد إنه فاتح قبل ما تحطه.
+- `https://rasayel.ahmedkira.dev/privacy.html`
+- الصفحة جوه موقع الأبلكيشن (`docs/` على `main`، GitHub Pages بدومين `rasayel.ahmedkira.dev`). افتح اللينك واتأكد إنه فاتح بـ https قبل ما تحطه.
+- نفس اللينك موجود جوه الأبلكيشن (الإعدادات ← تحت خالص)، لأن جوجل بتطلب لينك الخصوصية جوه الأبلكيشن كمان.
 
 ### App access
 All functionality is available without any access restrictions.
@@ -61,7 +62,7 @@ All functionality is available without any access restrictions.
 No, my app does not contain ads.
 
 ### Content rating (استبيان IARC)
-- إيميل التواصل: إيميلك.
+- إيميل التواصل: `rasayel@ahmedkira.dev`.
 - الفئة: Reference, News, or Educational (ولو مش موجودة: All Other App Types).
 - كل الأسئلة «No»: مفيش عنف، ولا محتوى جنسي، ولا ألفاظ، ولا مخدرات أو كحول، ولا قمار، ولا رعب.
 - تفاعل المستخدمين / مشاركة محتوى بين المستخدمين: **No** (زرار «شارك» بيدي الصورة لأبلكيشن تاني يختاره المستخدم، الأبلكيشن نفسه مفيهوش تواصل بين الناس).
@@ -112,7 +113,7 @@ No (مش بنستخدمه، ومفيش مكتبة إعلانات).
 
 1. Testing ← Closed testing ← Create track (أو استخدم Alpha الجاهز).
 2. Testers: Email list باسم «رسايل تسترز» وحط فيها إيميلات Gmail بتاعة الناس.
-3. Create release ← ارفع `rasayel-v1.0.0.aab` ← اسم الريليز `1.0.0`. (Play Console من الموبايل: افتحه في Chrome واختار Desktop site.)
+3. Create release ← ارفع `rasayel-v1.0.1.aab` ← اسم الريليز `1.0.1`. (Play Console من الموبايل: افتحه في Chrome واختار Desktop site.)
 4. Release notes (`ar`):
    ```
    <ar>
@@ -124,7 +125,7 @@ No (مش بنستخدمه، ومفيش مكتبة إعلانات).
    ```
 5. Review release ← Start rollout to Closed testing. أول مراجعة ممكن تاخد كام يوم.
 6. انسخ لينك الانضمام (Copy link) وابعته للتسترز. التفاصيل في `store/CLOSED_TEST.md`.
-7. (اختياري، بيخلّي تقارير الكراش مقروءة) App bundle explorer ← اختار النسخة ← Downloads ← ReTrace mapping file ← ارفع `rasayel-v1.0.0-mapping.txt` من نفس صفحة الـ Release.
+7. (اختياري، بيخلّي تقارير الكراش مقروءة) App bundle explorer ← اختار النسخة ← Downloads ← ReTrace mapping file ← ارفع `rasayel-v1.0.1-mapping.txt` من نفس صفحة الـ Release.
 
 ## المصادر (صفحات جوجل)
 

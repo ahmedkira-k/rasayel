@@ -586,11 +586,11 @@ private fun AddScreen(q: Quran, back: () -> Unit, onPick: (Int, Int) -> Unit) {
             if (sur != null) {
                 item { Muted("اختار الآية اللي عايزها") }
                 items((1..sur.ayat).toList()) { a ->
-                    ResultCard("آية $a", q.ayah(sur.n, a)) { onPick(sur.n, a) }
+                    ResultCard("آية $a", QuranText.display(q.ayah(sur.n, a))) { onPick(sur.n, a) }
                 }
             } else {
                 if (hits.isNotEmpty()) item { SectionLabel("آيات فيها «${query.trim()}»") }
-                items(hits) { (s, a) -> ResultCard("${q.surahs[s - 1].name} · $a", q.ayah(s, a)) { onPick(s, a) } }
+                items(hits) { (s, a) -> ResultCard("${q.surahs[s - 1].name} · $a", QuranText.display(q.ayah(s, a))) { onPick(s, a) } }
                 if (query.isNotBlank() && hits.isEmpty() && surahHits.isEmpty()) item {
                     Muted("مفيش نتايج. جرّب كلمة تانية من الآية.", Modifier.padding(8.dp))
                 }
@@ -682,6 +682,8 @@ private fun PickScreen(q: Quran, surah: Int, ayah: Int, back: () -> Unit, onAdd:
                 Spacer(Modifier.height(10.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     words.forEachIndexed { i, w ->
+                        // The rub el hizb sign isn't shown (QuranText.display); its number is kept.
+                        if (w == QuranText.RUB_MARK) return@forEachIndexed
                         val n = i + 1
                         val on = lo != null && hi != null && n in lo..hi
                         // A waqf mark stands alone in the text but isn't a word: it can't start or
@@ -777,6 +779,7 @@ private fun ViewScreen(q: Quran, id: String, back: () -> Unit) {
                 val wt = ref.wordTo ?: words.size
                 Text(buildAnnotatedString {
                     words.forEachIndexed { i, w ->
+                        if (w == QuranText.RUB_MARK) return@forEachIndexed
                         withStyle(SpanStyle(color = if (i + 1 in wf..wt) hl else dim)) { append(w) }
                         append(" ")
                     }
@@ -1038,6 +1041,7 @@ private fun SettingsScreen(
 
             Muted("لو الرسايل بتتأخر، شيل «رسايل» من توفير البطارية في إعدادات الموبايل.", Modifier.padding(horizontal = 6.dp))
             io.github.ahmedkirak.rasayel.ui.TanzilCredit(Modifier.padding(horizontal = 6.dp))
+            io.github.ahmedkirak.rasayel.ui.AboutLinks(BuildConfig.VERSION_NAME, Modifier.padding(horizontal = 6.dp))
         }
     }
 

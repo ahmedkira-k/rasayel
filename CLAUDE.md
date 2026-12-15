@@ -49,7 +49,7 @@ page and the Play Data safety answers promise it.
 | `windows/rasayel/core/` | Python reference implementation of the same logic |
 | `windows/rasayel/app/` | Tray, store (`%APPDATA%\Rasayel\state.json`, same shape as Android), windows |
 | `tools/` | `fetch_quran.py`, `validate_data.py`, `gen_test_vectors.py`, `make_store_art.py` |
-| `docs/privacy.html` | Privacy policy, served by GitHub Pages from `main` `/docs` at https://ahmedkira-k.github.io/rasayel/privacy.html |
+| `docs/` | The app's small website (`index.html`, `privacy.html`, `style.css`, `img/`), served by GitHub Pages from `main` `/docs` at https://rasayel.ahmedkira.dev (`docs/CNAME`; DNS CNAME `rasayel` → `ahmedkira-k.github.io` on Hostinger). Plain HTML/CSS, no scripts or trackers. The privacy URL is in the app (`ui/Credits.kt`), Play Console and `store/PLAY_CONSOLE.md`: keep them the same |
 | `store/` | Play Console answers (`PLAY_CONSOLE.md`), closed-test plan (`CLOSED_TEST.md`), verse list review |
 | `fastlane/metadata/android/{ar,en-US}/` | Store listing text, icon, feature graphic, phone screenshots |
 | `.github/workflows/`, `.github/scripts/` | All builds and tests |
@@ -78,6 +78,10 @@ both test suites pass. Never hand-edit the vector files to make a test pass.
   store listing or docs: quote by id and load the text.
 - Any display cleanup (for example, not showing a basmala that the text puts at the start of
   ayah 1) must happen in code at load or display time, never in the file.
+- The rub el hizb sign `۞` (a separate token in front of some ayat) is never shown: `text()` in
+  both cores runs `display()` / `QuranText.display`, and word pickers skip it. It is still in the
+  loaded text and still counts as a word in ids. Anything new that shows ayah text must use
+  `text()` or `display()`, not the raw `ayah()`.
 - **Word numbers in ids depend on tokenisation**: `2:286#1-9` means words split on single
   spaces of the Tanzil line, and waqf/pause marks count as words. Changing how a line is split
   (in either core) silently breaks every saved partial id, defaults and users' own. Don't.
@@ -209,6 +213,8 @@ version, run the `lockfiles` workflow on the branch. Use `./gradlew`, not a syst
 - Verse ids accept ASCII digits only.
 
 ## Store and docs must match the app
+
+- Public contact: `rasayel@ahmedkira.dev` (Hostinger mailbox). Website: https://rasayel.ahmedkira.dev.
 
 - `app.rasayel` is fixed forever on Play: a new package name means a new app listing.
 - Google raises the required `targetSdk` every year (new apps and updates, by 31 August). Bump

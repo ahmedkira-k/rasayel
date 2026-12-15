@@ -109,7 +109,7 @@ def test_random_count_is_capped_by_quarter_hours():
 
 
 def test_text_vectors():
-    from rasayel.core.quran import is_mark, migrate_id, strip_basmala
+    from rasayel.core.quran import display, is_mark, migrate_id, strip_basmala
     v = json.loads((DATA / "text_tests.json").read_text(encoding="utf-8"))
     for c in v["basmala_strip"]:
         assert strip_basmala(c["surah"], c["ayah"], c["text"]) == c["expected"], c
@@ -117,6 +117,18 @@ def test_text_vectors():
         assert migrate_id(old) == new, old
     for w, mark in v["marks"].items():
         assert is_mark(w) == mark, w
+    for c in v["display"]:
+        assert display(c["text"]) == c["expected"], c
+
+
+def test_rub_mark_hidden_in_text_but_counted_in_word_ids():
+    from rasayel.core.quran import RUB_MARK, Quran
+    q = Quran(DATA)
+    assert q.ayah(15, 49).split(" ")[0] == RUB_MARK  # loaded text keeps it
+    assert RUB_MARK not in q.text("15:49") and RUB_MARK not in q.text("15:49#1-3")
+    assert q.text("15:49#2-3") == q.text("15:49#1-3")  # word 1 is the mark
+    assert RUB_MARK not in q.text("39:52-53")
+    assert len(q.ayah(15, 49).split(" ")) == len(q.text("15:49").split(" ")) + 1
 
 
 def test_quran_drops_basmala_from_ayah_1():

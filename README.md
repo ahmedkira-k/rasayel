@@ -5,11 +5,15 @@
 
 *Simple, ad-free Quran verse reminders as notifications — Android & Windows. Fully offline.*
 
+🌐 الموقع: **[rasayel.ahmedkira.dev](https://rasayel.ahmedkira.dev)** · [سياسة الخصوصية](https://rasayel.ahmedkira.dev/privacy.html) · تواصل: rasayel@ahmedkira.dev
+
 ## التنزيل
 
+- **Google Play:** قريب (في الاختبار المقفول دلوقتي).
 - **آخر نسخة تجريبية:** صفحة [Releases → preview](../../releases/tag/preview)
   - Android: `rasayel-preview.apk` موقّعة release، بتتبني مع كل merge على main وبتتثبت فوق اللي قبلها (فعّل «التثبيت من مصادر غير معروفة» للمتصفح)
   - Windows: `Rasayel-windows-preview.zip` ← فك الضغط وشغّل `Rasayel.exe`
+  - **مهم:** نسخة الـ preview ونسخة Google Play متوقّعين بمفتاحين مختلفين، فمينفعش واحدة تتثبت فوق التانية. لو هتنقل من واحدة للتانية امسح الأولى الأول (الآيات والإعدادات بتتمسح معاها).
     (Windows ممكن يحذّر لأن البرنامج مش موقّع: More info ← Run anyway)
 
 ### Windows من غير exe (تشغيل Python مباشرة)
@@ -49,8 +53,8 @@ pyw -m rasayel
 
 ### الـ Release
 
-من GitHub (حتى من الموبايل): Actions ← release ← Run workflow ← اكتب رقم النسخة (مثلًا `1.0.0`) ← APK موقّع + AAB لـ Google Play + zip للويندوز على صفحة Releases، والـ tag بيتعمل لوحده.
-أو من الكمبيوتر: `git tag v1.0.0 && git push --tags`. خطوات Google Play كلها في [`store/PLAY_CONSOLE.md`](store/PLAY_CONSOLE.md).
+من GitHub (حتى من الموبايل): Actions ← release ← Run workflow ← اكتب رقم النسخة (مثلًا `1.0.1`) ← APK موقّع + AAB لـ Google Play + zip للويندوز على صفحة Releases، والـ tag بيتعمل لوحده.
+أو من الكمبيوتر: `git tag v1.0.1 && git push --tags`. خطوات Google Play كلها في [`store/PLAY_CONSOLE.md`](store/PLAY_CONSOLE.md).
 
 مفتاح الرفع (upload key) مش موجود في الريبو خالص. هو في GitHub Secrets جوه الـ Environment اسمه `release`
 (`UPLOAD_KEYSTORE_B64` و `UPLOAD_KEYSTORE_PASSWORD`)، والـ Environment ده مسموح بيه بس لـ `main` وتاجات `v*`،
