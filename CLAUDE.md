@@ -66,7 +66,8 @@ both test suites pass. Never hand-edit the vector files to make a test pass.
 ## Quran text: exact, always
 
 - `data/quran-simple.txt` is Tanzil's text, used **verbatim** as its license (CC BY 3.0) requires.
-  Never edit, reformat, re-encode or "fix" it, and keep its license block. `.gitattributes`
+  Never edit, reformat, re-encode or "fix" it, and keep its license block (the Tanzil footer at
+  the end of the file). `.gitattributes`
   marks it `-text` so line endings never change.
 - `tools/validate_data.py` (run by every workflow before building) checks the SHA-256 in
   `data/quran.sha256`, ayah counts per surah (6236 total), and that every id in `verses.json`
@@ -137,6 +138,9 @@ On-device tests need an emulator; CI runs them. Notes:
 - The release certificate SHA-256 is in `README.md`. With Play App Signing, this key is the
   **upload key**; Google signs what users download. Losing the passphrase means a key reset
   through Play support.
+- Once Play App Signing is on (Google-generated key), the GitHub APKs (preview and releases) are
+  signed differently from the Play build: one can't install over the other. Users must uninstall
+  first (their settings go with it). Keep this in mind for README and release notes.
 - `android/app/debug.keystore` is committed **on purpose** (password `android`) so every CI
   debug build can update the last one. It only ever signs `app.rasayel.debug`. It is not a leak.
 - Other secrets used: `GCP_SA_KEY`, `GCP_PROJECT_ID` (Test Lab, optional). `GITHUB_TOKEN` only
@@ -156,6 +160,9 @@ On-device tests need an emulator; CI runs them. Notes:
 - `state.json` is shared by the UI and the alarm. Use `Store.update` / `saveFromUi`: the UI owns
   settings and choices, the alarm owns bag, last verse/fire, log and pending pop-up. Writes are
   atomic (temp file + rename) under `StateLock`.
+- **Don't switch to `USE_EXACT_ALARM`**: Play allows it only for alarm-clock and calendar apps.
+  Keep `SCHEDULE_EXACT_ALARM` as an optional permission, and keep the inexact fallback working
+  when it's missing or taken back.
 - **Permissions**: POST_NOTIFICATIONS (13+), RECEIVE_BOOT_COMPLETED, optional
   SCHEDULE_EXACT_ALARM and SYSTEM_ALERT_WINDOW (pop-up mode). Optional ones are asked for only
   from Settings when the user turns the feature on. Every permission change must be reflected in
@@ -177,6 +184,13 @@ On-device tests need an emulator; CI runs them. Notes:
 - Verse ids accept ASCII digits only.
 
 ## Store and docs must match the app
+
+- `app.rasayel` is fixed forever on Play: a new package name means a new app listing.
+- Google raises the required `targetSdk` every year (new apps and updates, by 31 August). Bump
+  `targetSdk`/`compileSdk` before then and re-test alarms, notifications and the overlay, which
+  change most between Android versions.
+- Adding INTERNET, an SDK (analytics, crash reporting, ads) or any data collection means the
+  Play Data safety form and `docs/privacy.html` must change in the same release.
 
 `docs/privacy.html`, `store/PLAY_CONSOLE.md` (Data safety, permissions, app access, ads) and
 `fastlane/metadata/` describe what the app does. When a change touches data, permissions,
