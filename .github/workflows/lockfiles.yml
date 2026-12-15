@@ -5,6 +5,8 @@ name: lockfiles
 #   windows/requirements-lock.txt              every Windows package with its sha256
 # Run it after changing a dependency version: Actions -> lockfiles -> Run workflow, on your
 # branch (not main). It commits the new files to that branch; review the diff in the PR.
+# Gradle sometimes leaves out a BOM's .module file (seen with org.junit:junit-bom); if CI then
+# fails verification on one, add its sha256 from Maven Central's .sha256 file by hand.
 on:
   workflow_dispatch:
 permissions:
