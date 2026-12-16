@@ -1,14 +1,15 @@
 /* Rasayel site: same colours as the app (cream background, deep green, gold). No web fonts,
-   no scripts, no trackers. */
+   no trackers. Light by default; the header button switches to dark (a tiny inline script in
+   each page sets data-theme on <html> and keeps the choice in this browser's localStorage). */
 :root {
+  color-scheme: light;
   --bg: #f6f2ea; --card: #ffffff; --ink: #24231f; --muted: #6b675d; --line: #e4ddcf;
   --green: #12735a; --green-dark: #0b4f3e; --mint: #d6ede3; --gold: #b8862b;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #131615; --card: #1c211f; --ink: #ece8de; --muted: #a29d90; --line: #2c322f;
-    --green: #5fb595; --green-dark: #0e4a3a; --mint: #1f3a31; --gold: #d8ad5c;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131615; --card: #1c211f; --ink: #ece8de; --muted: #a29d90; --line: #2c322f;
+  --green: #5fb595; --green-dark: #0e4a3a; --mint: #1f3a31; --gold: #d8ad5c;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -23,7 +24,23 @@ img { max-width: 100%; height: auto; display: block; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; font-size: 15px; }
 .top .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 19px; }
 .top .brand img { width: 34px; height: 34px; border-radius: 9px; }
-.top nav a { margin-inline-start: 14px; text-decoration: none; }
+.top nav { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px 14px; }
+.top nav a { text-decoration: none; }
+
+/* light/dark switch */
+.theme-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+  font: inherit; font-size: 14px; font-weight: 600; line-height: 1.4; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.theme-btn[hidden] { display: none; }
+.theme-btn:hover { border-color: var(--green); }
+.theme-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.theme-btn svg { width: 17px; height: 17px; flex: none; }
+.theme-btn .sun, .theme-btn .to-light { display: none; }
+:root[data-theme="dark"] .theme-btn .sun, :root[data-theme="dark"] .theme-btn .to-light { display: inline; }
+:root[data-theme="dark"] .theme-btn .moon, :root[data-theme="dark"] .theme-btn .to-dark { display: none; }
 
 .hero {
   background: linear-gradient(150deg, #157a5f, #0b4f3e); color: #fff;
