@@ -112,6 +112,19 @@ class StoreShotsTest {
         // 2 (taken last). the pop-up over the home screen
         Env.sh("input keyevent KEYCODE_HOME")
         Thread.sleep(1500)
+
+        // For the website only (docs/img), not the store: a verse notification in the open shade.
+        // It goes in shots/site/, which the store commit step (top-level *.png only) leaves out.
+        Env.sh("mkdir -p $dir/site")
+        Notifier.showVerse(Env.ctx, "93:5")
+        Thread.sleep(800)
+        Env.sh("cmd statusbar expand-notifications")
+        Thread.sleep(1500)
+        Env.sh("screencap -p $dir/site/notification.png")
+        Env.sh("cmd statusbar collapse")
+        Env.ctx.getSystemService(android.app.NotificationManager::class.java).cancelAll()
+        Thread.sleep(1200)
+
         Popup.show(Env.ctx, "13:28", "light", 20)
         Thread.sleep(1200)
         Env.sh("screencap -p $dir/2_popup.png")

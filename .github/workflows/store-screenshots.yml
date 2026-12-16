@@ -73,6 +73,7 @@ jobs:
           name: store-screenshots
           path: |
             shots/*.png
+            shots/site/*.png
             android/app/build/reports/androidTests/connected
           if-no-files-found: ignore
 
