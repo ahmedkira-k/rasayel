@@ -55,7 +55,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Notifications
@@ -141,11 +140,6 @@ private sealed interface Screen {
     data object Settings : Screen
     data class Pick(val surah: Int, val ayah: Int) : Screen
     data class View(val id: String) : Screen
-    /**
-     * The permissions screen: on a new install before anything else ([first]), on any other
-     * launch while a permission the chosen settings need is missing ([missing]), or from Settings.
-     */
-    data class Permissions(val first: Boolean, val missing: Boolean = false) : Screen
 }
 
 /** Keeps the open screen across rotation, dark-mode switches and the process being restored. */
@@ -157,7 +151,6 @@ private val ScreenSaver = Saver<Screen, String>(
             Screen.Settings -> "settings"
             is Screen.Pick -> "pick:${it.surah}:${it.ayah}"
             is Screen.View -> "view:${it.id}"
-            is Screen.Permissions -> if (it.first) "perms:first" else if (it.missing) "perms:missing" else "perms"
         }
     },
     restore = { v ->
@@ -167,7 +160,6 @@ private val ScreenSaver = Saver<Screen, String>(
             "settings" -> Screen.Settings
             "pick" -> Screen.Pick(p[1].toInt(), p[2].toInt())
             "view" -> Screen.View(v.removePrefix("view:"))
-            "perms" -> Screen.Permissions(first = p.getOrNull(1) == "first", missing = p.getOrNull(1) == "missing")
             else -> Screen.Home
         }
     },
@@ -244,16 +236,7 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
     val cat = store.catalog
     val st by remember { mutableStateOf(store.load()) }
     var rev by remember { mutableIntStateOf(0) }
-    // a new install opens on the permissions screen, and so does any launch while the settings
-    // need a permission that's off (an update over an older install, or one taken back later);
-    // everyone else on home
-    var screen by rememberSaveable(stateSaver = ScreenSaver) {
-        mutableStateOf<Screen>(when {
-            !st.onboarded -> Screen.Permissions(first = true)
-            missingNeeded(ctx, st) -> Screen.Permissions(first = false, missing = true)
-            else -> Screen.Home
-        })
-    }
+    var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Home) }
     // worked out before the first save marks them seen, and kept across rotation
     val fresh = rememberSaveable { ArrayList(Merge.new(cat, st.user)) }.toSet()
 
@@ -277,26 +260,14 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
 
     val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { rev++ }
     LaunchedEffect(Unit) {
-        // the permissions screen asks itself, one permission at a time
-        if (screen == Screen.Home && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
         if (st.user.seenCatalogVersion != cat.version) Merge.markSeen(cat, st.user)
         commit()
     }
     LaunchedEffect(fromNotification) {
         fromNotification?.let { if (quran.isValid(it)) screen = Screen.View(it); consumed() }
     }
-    /** Leaving the permissions screen, by its button or Back: a new install counts as set up from then on. */
-    fun leavePermissions() {
-        if (!st.onboarded) { st.onboarded = true; commit() }
-        screen = Screen.Home
-    }
-    BackHandler(enabled = screen != Screen.Home) {
-        when (screen) {
-            is Screen.Pick -> screen = Screen.Add
-            is Screen.Permissions -> leavePermissions()
-            else -> screen = Screen.Home
-        }
-    }
+    BackHandler(enabled = screen != Screen.Home) { screen = if (screen is Screen.Pick) Screen.Add else Screen.Home }
 
     // read so in-place edits (and returning from system settings) recompose
     val tick = rev + resumeTick
@@ -340,7 +311,6 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
                         }
                         Screen.Settings -> SettingsScreen(
                             st, tick, back = { screen = Screen.Home },
-                            onPermissions = { screen = Screen.Permissions(first = false) },
                             onChange = { block -> block(st); commit() },
                             onRestore = { Merge.restoreDefaults(st.user); commit() },
                             onTest = {
@@ -358,10 +328,6 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
                             }) else null,
                         )
                         is Screen.View -> ViewScreen(quran, s.id, back = { screen = Screen.Home })
-                        is Screen.Permissions -> PermissionsScreen(
-                            tick, s.first, s.missing, done = { leavePermissions() },
-                            askNotifications = { askNotif.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                        )
                     }
                 }
             }
@@ -440,9 +406,6 @@ private fun HomeScreen(
     val exactOk = remember(tick) { Alarms.canExact(ctx) }
     val notifOk = remember(tick) { Notifier.enabled(ctx) }
     val overlayOk = remember(tick) { Popup.allowed(ctx) }
-    var overlayAsked by remember { mutableStateOf(false) }
-    var restrictedHelp by remember { mutableStateOf(false) }
-    LaunchedEffect(tick) { if (overlayAsked && !overlayOk && Build.VERSION.SDK_INT >= 33) restrictedHelp = true }
     val next = remember(tick) { Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire) }
     var hero by remember(ids) { mutableStateOf(st.lastVerse?.takeIf { it in ids } ?: ids.firstOrNull()) }
 
@@ -492,14 +455,6 @@ private fun HomeScreen(
                     Switch(on, { onToggle(it) })
                 }
             }
-            if (st.display == "popup" && !overlayOk) item {
-                // pop-up is the default, so a missing overlay permission comes right under the on/off switch,
-                // paused or not: an update over an older install never sees the permissions screen
-                PermissionRow("الآيات مش هتظهر Pop-up", "اسمح بـ «الظهور فوق التطبيقات». من غيره هتوصلك نوتفكيشن.") {
-                    overlayAsked = true
-                    openSystem(ctx, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
-                }
-            }
             hero?.let { h ->
                 item {
                     HeroCard(q, h, if (st.active) next else null, onOpen = { go(Screen.View(h)) }, onShuffle = {
@@ -536,11 +491,6 @@ private fun HomeScreen(
             }
         }
     }
-
-    if (restrictedHelp) RestrictedHelpDialog(
-        onDismiss = { restrictedHelp = false; overlayAsked = false },
-        onOpenInfo = { restrictedHelp = false; overlayAsked = true },
-    )
 }
 
 @Composable
@@ -852,7 +802,6 @@ private fun SettingsScreen(
     st: AppState,
     tick: Int,
     back: () -> Unit,
-    onPermissions: () -> Unit,
     onChange: ((AppState) -> Unit) -> Unit,
     onRestore: () -> Unit,
     onTest: () -> Unit,
@@ -1002,17 +951,17 @@ private fun SettingsScreen(
                     Spacer(Modifier.height(12.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OptionCard("نوتفكيشن", "فوق، زي الرسايل", Icons.Filled.Notifications, st.display == "notification", Modifier.weight(1f)) {
+                    OptionCard("إشعار", "فوق، زي الرسايل", Icons.Filled.Notifications, st.display == "notification", Modifier.weight(1f)) {
                         onChange { it.display = "notification" }
                     }
-                    OptionCard("Pop-up", "كارت بيدخل من الجنب على الشاشة", Icons.Filled.Star, st.display == "popup", Modifier.weight(1f)) {
+                    OptionCard("كارت", "بيدخل من الجنب على الشاشة", Icons.Filled.Star, st.display == "popup", Modifier.weight(1f)) {
                         onChange { it.display = "popup" }
                     }
                 }
                 if (st.display == "popup") {
                     Spacer(Modifier.height(10.dp))
                     if (!overlayOk) {
-                        PermissionRow("محتاج إذن «الظهور فوق التطبيقات»", "من غيره هتوصلك نوتفكيشن عادية.") {
+                        PermissionRow("محتاج إذن «الظهور فوق التطبيقات»", "من غيره هيوصلك إشعار عادي.") {
                             overlayAsked = true
                             ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
                         }
@@ -1041,8 +990,8 @@ private fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("لو الموبايل مقفول", style = MaterialTheme.typography.titleSmall)
-                            Muted("هيستنى لحد ما تفتحه (لحد 20 دقيقة) ويظهر الـ Pop-up. لو فضل مقفول: " +
-                                if (st.popupFallback) "هتوصلك نوتفكيشن بداله" else "مفيش حاجة، والآية تستنى المرة الجاية")
+                            Muted("هيستنى لحد ما تفتحه (لحد 20 دقيقة) ويظهر الكارت. لو فضل مقفول: " +
+                                if (st.popupFallback) "هيوصلك إشعار بداله" else "مفيش حاجة، والآية تستنى المرة الجاية")
                         }
                         Switch(st.popupFallback, { v -> onChange { it.popupFallback = v } })
                     }
@@ -1064,10 +1013,6 @@ private fun SettingsScreen(
 
             // ---- tools
             SectionCard("أدوات") {
-                OutlinedButton(onClick = onPermissions, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                    Icon(Icons.Filled.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("الصلاحيات")
-                }
-                Spacer(Modifier.height(8.dp))
                 FilledTonalButton(onClick = onTest, modifier = Modifier.fillMaxWidth().height(48.dp)) {
                     Icon(Icons.Filled.Notifications, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("جرّب رسالة دلوقتي")
                 }
@@ -1101,10 +1046,30 @@ private fun SettingsScreen(
         }
     }
 
-    if (restrictedHelp) RestrictedHelpDialog(
-        onDismiss = { restrictedHelp = false; overlayAsked = false },
-        onOpenInfo = { restrictedHelp = false; overlayAsked = true },
-    )
+    if (restrictedHelp) {
+        AlertDialog(
+            onDismissRequest = { restrictedHelp = false; overlayAsked = false },
+            title = { Text("الموبايل قافل الإذن ده") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("أندرويد بيقفل الإذن ده لأي أبلكيشن متسطّب من برّه المتجر، ولازم تفتحه إنت مرة واحدة:")
+                    Text("1. دوس «افتح معلومات التطبيق» تحت")
+                    Text("2. دوس ⋮ (التلات نقط) فوق")
+                    Text("3. اختار «السماح بالإعدادات المقيدة» (Allow restricted settings) وأكّد")
+                    Text("4. ارجع هنا ودوس «اسمح» تاني")
+                    Muted("لو مش لاقي التلات نقط، افتح «اسمح» مرة الأول ولما يرفض ارجع جرّب تاني. ده مش هيظهر للي هينزّل الأبلكيشن من Google Play.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    restrictedHelp = false
+                    overlayAsked = true
+                    ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+                }) { Text("افتح معلومات التطبيق") }
+            },
+            dismissButton = { TextButton(onClick = { restrictedHelp = false; overlayAsked = false }) { Text("بعدين") } },
+        )
+    }
 
     picking?.let { (initial, apply) ->
         val m = Schedule.hm(initial)
@@ -1145,12 +1110,6 @@ private fun OptionCard(title: String, desc: String, icon: ImageVector, selected:
     }
 }
 
-/** A permission the current settings can't do without is off: the overlay in pop-up mode, or notifications when they carry verses. */
-private fun missingNeeded(ctx: android.content.Context, st: AppState): Boolean {
-    val overlayOk = Popup.allowed(ctx)
-    return (st.display == "popup" && !overlayOk) || (needsNotifications(st, overlayOk) && !Notifier.enabled(ctx))
-}
-
 /** Notifications carry the verse, or catch it when a pop-up can't show (no permission, or locked with the fallback on). */
 private fun needsNotifications(st: AppState, overlayOk: Boolean) =
     st.display == "notification" || st.popupFallback || !overlayOk
@@ -1159,7 +1118,7 @@ private fun needsNotifications(st: AppState, overlayOk: Boolean) =
 @Composable
 private fun NotificationsWarning() {
     val ctx = LocalContext.current
-    PermissionRow("النوتفكيشن مقفولة، فالآيات مش هتوصلك", "افتحها لـ «رسايل» من إعدادات الموبايل.") {
+    PermissionRow("الإشعارات مقفولة، فالآيات مش هتوصلك", "افتحها لـ «رسايل» من إعدادات الموبايل.") {
         ctx.startActivity(
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName),
         )
@@ -1189,161 +1148,5 @@ private fun PermissionRow(title: String, desc: String, onFix: () -> Unit) {
         }
         Spacer(Modifier.width(8.dp))
         Button(onClick = onFix, shape = CircleShape) { Text("اسمح") }
-    }
-}
-
-// ------------------------------------------------------------------ permissions
-
-/**
- * Android 13+ blocks the overlay permission for apps installed outside a store until the user
- * allows "restricted settings" in App info. We can't do it for them, but we can walk them through it.
- */
-@Composable
-private fun RestrictedHelpDialog(onDismiss: () -> Unit, onOpenInfo: () -> Unit) {
-    val ctx = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("الموبايل قافل الإذن ده") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("أندرويد بيقفل الإذن ده لأي أبلكيشن متسطّب من برّه المتجر، ولازم تفتحه إنت مرة واحدة:")
-                Text("1. دوس «افتح معلومات التطبيق» تحت")
-                Text("2. دوس ⋮ (التلات نقط) فوق")
-                Text("3. اختار «السماح بالإعدادات المقيدة» (Allow restricted settings) وأكّد")
-                Text("4. ارجع هنا ودوس «اسمح» تاني")
-                Muted("لو مش لاقي التلات نقط، افتح «اسمح» مرة الأول ولما يرفض ارجع جرّب تاني. ده مش هيظهر للي هينزّل الأبلكيشن من Google Play.")
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onOpenInfo()
-                ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
-            }) { Text("افتح معلومات التطبيق") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("بعدين") } },
-    )
-}
-
-/** Opens a system screen; some phones leave one out, so fall back to the app's own info page. */
-private fun openSystem(ctx: android.content.Context, intent: Intent) {
-    runCatching { ctx.startActivity(intent) }.onFailure {
-        runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) }
-    }
-}
-
-/**
- * Every permission the app works best with, each with one button that opens the right system
- * dialog or page, and a tick once it's given. Shown first on a new install ([first]) and from
- * Settings. Nothing here is required: without each one the app still works, as the texts say.
- */
-@Composable
-private fun PermissionsScreen(tick: Int, first: Boolean, missing: Boolean, done: () -> Unit, askNotifications: () -> Unit) {
-    val ctx = LocalContext.current
-    val pkg = ctx.packageName
-    val notifOk = remember(tick) { Notifier.enabled(ctx) }
-    val overlayOk = remember(tick) { Popup.allowed(ctx) }
-    val exactOk = remember(tick) { Alarms.canExact(ctx) }
-    val batteryOk = remember(tick) {
-        ctx.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(pkg)
-    }
-    // The system asks for notifications at most twice; after a "no" the button opens the settings page.
-    var notifAsked by rememberSaveable { mutableStateOf(false) }
-    var overlayAsked by remember { mutableStateOf(false) }
-    var restrictedHelp by remember { mutableStateOf(false) }
-    LaunchedEffect(tick) { if (overlayAsked && !overlayOk && Build.VERSION.SDK_INT >= 33) restrictedHelp = true }
-
-    Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
-        Column(Modifier.statusBarsPadding()) { if (!first && !missing) TopBar("الصلاحيات", done) }
-    }) { pad ->
-        Column(
-            Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            if (first) {
-                Spacer(Modifier.height(20.dp))
-                Text("أهلاً بيك في «رسايل»", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("عشان الآيات توصلك في معادها، الأبلكيشن محتاج كام إذن من الموبايل. دوس «اسمح» جنب كل واحد، ووافق، وارجع هنا.",
-                    fontSize = 15.sp, lineHeight = 23.sp)
-            } else if (missing) {
-                Spacer(Modifier.height(20.dp))
-                Text("محتاجين منك إذن", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("من غيره الآيات مش هتوصلك بالشكل اللي اخترته. دوس «اسمح» جنب اللي ناقص، ووافق، وارجع هنا.",
-                    fontSize = 15.sp, lineHeight = 23.sp)
-            } else {
-                Muted("دوس «اسمح» جنب أي إذن ناقص، ووافق، وارجع هنا.", Modifier.padding(horizontal = 6.dp))
-            }
-            SectionCard {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    PermissionStep(Icons.Filled.Notifications, "النوتفكيشن", "عشان توصلك الآيات، ولما تتضاف آيات جديدة.", notifOk) {
-                        val granted = Build.VERSION.SDK_INT < 33 ||
-                            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                        if (!granted && !notifAsked) {
-                            notifAsked = true
-                            askNotifications()
-                        } else openSystem(ctx, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg))
-                    }
-                    Column {
-                        PermissionStep(Icons.Filled.Star, "الظهور فوق التطبيقات",
-                            "عشان الآية تظهر Pop-up على الشاشة وإنت بتستخدم الموبايل. من غيره هتوصلك نوتفكيشن.", overlayOk) {
-                            overlayAsked = true
-                            openSystem(ctx, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$pkg")))
-                        }
-                        if (!overlayOk && Build.VERSION.SDK_INT >= 33) TextButton(onClick = { restrictedHelp = true }) {
-                            Text("الإذن مش راضي يتفعّل؟")
-                        }
-                    }
-                    if (Build.VERSION.SDK_INT >= 31) {
-                        PermissionStep(Icons.Filled.DateRange, "المنبّهات والتذكيرات", "عشان الرسايل توصل في معادها بالظبط، من غير تأخير.", exactOk) {
-                            openSystem(ctx, Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$pkg")))
-                        }
-                    }
-                    PermissionStep(Icons.Filled.Info, "توفير البطارية (اختياري)",
-                        if (Build.VERSION.SDK_INT >= 31) "عشان الموبايل ميوقّفش الرسايل. هتفتح صفحة «رسايل»: ادخل «البطارية» واختار «غير مقيّد»."
-                        else "عشان الموبايل ميوقّفش الرسايل. اختار «كل التطبيقات»، ودوس «رسايل»، واختار «مش محسّن».",
-                        batteryOk,
-                    ) {
-                        openSystem(ctx,
-                            if (Build.VERSION.SDK_INT >= 31) Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))
-                            else Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                    }
-                }
-            }
-            if (first) {
-                Muted("هتبدأ بآية كل 5 دقايق، بتظهر Pop-up، ومن غير ساعات هدوء. ولو الموبايل مقفول مش هيوصلك حاجة. " +
-                    "تقدر تغيّر ده كله من الإعدادات، وترجع لصفحة الصلاحيات دي منها كمان.", Modifier.padding(horizontal = 6.dp))
-            }
-            Button(onClick = done, modifier = Modifier.fillMaxWidth().height(52.dp).navigationBarsPadding(), shape = CircleShape) {
-                Text(if (first) "يلا نبدأ" else "تمام", fontSize = 16.sp)
-            }
-        }
-    }
-
-    if (restrictedHelp) RestrictedHelpDialog(
-        onDismiss = { restrictedHelp = false; overlayAsked = false },
-        onOpenInfo = { restrictedHelp = false; overlayAsked = true },
-    )
-}
-
-/** One permission: what it's for, and a button to give it, or a tick once it's given. */
-@Composable
-private fun PermissionStep(icon: ImageVector, title: String, desc: String, ok: Boolean, onAllow: () -> Unit) {
-    val c = MaterialTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = if (ok) c.primary else LocalExtra.current.muted)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(desc, fontSize = 12.sp, lineHeight = 17.sp, color = LocalExtra.current.muted)
-        }
-        Spacer(Modifier.width(8.dp))
-        if (ok) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Check, null, tint = c.primary, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("مسموح", color = c.primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            }
-        } else {
-            Button(onClick = onAllow, shape = CircleShape) { Text("اسمح") }
-        }
     }
 }

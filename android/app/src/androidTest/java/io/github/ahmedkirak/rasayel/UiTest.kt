@@ -208,12 +208,12 @@ class UiTest {
 
     @Test fun tcU25_popupOptionShowsItsSettings() {
         openSettings()
-        text("Pop-up").performScrollTo().performClick()
+        text("كارت").performScrollTo().performClick()
         settled { Env.state().display == "popup" }
         text("لو الموبايل مقفول").performScrollTo().assertExists()
         text("5 ث").performScrollTo().performClick()
         settled { Env.state().popupSeconds == 5 }
-        text("نوتفكيشن").performScrollTo().performClick()
+        text("إشعار").performScrollTo().performClick()
         settled { Env.state().display == "notification" }
     }
 

@@ -113,7 +113,7 @@ class AlarmTest {
         val st = Env.state()
         assertEquals(lf, st.lastFire)       // the schedule didn't move
         assertEquals("93:3", st.lastVerse)  // no new verse was picked
-        assertTrue(st.log.any { it.msg == "Pop-up (بعد ما الموبايل اتفتح) · $id" })
+        assertTrue(st.log.any { it.msg == "كارت (بعد ما الموبايل اتفتح) · $id" })
         Env.waitPopupGone()
     }
 

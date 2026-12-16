@@ -118,14 +118,13 @@ data class AppState(
     var pendingUntil: LocalDateTime? = null,
     var textVersion: Int = QuranText.TEXT_VERSION, // word numbering of saved ids (see QuranText)
     var announcedCatalogVersion: Int = 0,  // last catalog whose new verses got a notification
-    var onboarded: Boolean = true,         // saw the first-launch permissions screen (false only on a new install)
 ) {
     companion object {
         /**
          * A new install (or a broken state.json started over). These differ from the field defaults
          * above, which are what an older file with a missing key means: a verse every 5 minutes as a
-         * pop-up, no quiet hours, nothing while the phone is locked, theme follows the system, and
-         * the permissions screen first. Existing users keep whatever their file says.
+         * pop-up, no quiet hours, nothing while the phone is locked, theme follows the system.
+         * Existing users keep whatever their file says.
          */
         fun newInstall(catalogVersion: Int) = AppState(
             settings = ScheduleSettings(intervalMinutes = 5, quietEnabled = false),
@@ -133,7 +132,6 @@ data class AppState(
             popupFallback = false,
             theme = "system",
             announcedCatalogVersion = catalogVersion,
-            onboarded = false,
         )
     }
 }
@@ -213,7 +211,6 @@ class Store(private val ctx: Context) {
             pendingUntil = o.optString("pending_until", "").takeIf { it.isNotEmpty() }?.let(LocalDateTime::parse),
             textVersion = o.optInt("text_version", 1),
             announcedCatalogVersion = o.optInt("announced_catalog_version", 0),
-            onboarded = o.optBoolean("onboarded", true), // files from before 1.0.2: already set up
         ).also { if (it.textVersion < QuranText.TEXT_VERSION) migrateText(it) }
     }
 
@@ -260,7 +257,6 @@ class Store(private val ctx: Context) {
             .put("pending_until", st.pendingUntil?.toString() ?: "")
             .put("text_version", st.textVersion)
             .put("announced_catalog_version", st.announcedCatalogVersion)
-            .put("onboarded", st.onboarded)
         val tmp = File(ctx.filesDir, "state.json.tmp")
         tmp.writeText(o.toString(1))
         if (!tmp.renameTo(file)) { // shouldn't happen on Android; don't lose the write if it does
@@ -292,7 +288,6 @@ class Store(private val ctx: Context) {
             disk.popupFallback = st.popupFallback
             disk.popupSeconds = st.popupSeconds
             disk.active = st.active
-            disk.onboarded = st.onboarded
         }
     }
 

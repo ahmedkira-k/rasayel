@@ -92,22 +92,22 @@ object Alarms {
     private fun fallback(ctx: Context, st: AppState, id: String, why: String, locked: Boolean): Delivery {
         if (locked && !st.popupFallback) return Delivery("اتخطّت ($why)", requeue = true) // not shown: keep it for next time
         Notifier.showVerse(ctx, id)
-        return Delivery("نوتفكيشن ($why)")
+        return Delivery("إشعار ($why)")
     }
 
     /** Show one verse the way the user chose: a pop-up if the phone is in use and allowed, else a notification. */
     fun deliver(ctx: Context, st: AppState, id: String): Delivery {
         if (st.display == "popup") {
             val why = when {
-                !Popup.allowed(ctx) -> "مفيش إذن Pop-up"
+                !Popup.allowed(ctx) -> "مفيش إذن الظهور فوق التطبيقات"
                 !Popup.canShow(ctx) -> return Delivery("الموبايل مقفول", locked = true)
-                Popup.show(ctx, id, st.theme, st.popupSeconds) -> return Delivery("Pop-up")
-                else -> "الـ Pop-up فشل"
+                Popup.show(ctx, id, st.theme, st.popupSeconds) -> return Delivery("كارت")
+                else -> "الكارت فشل"
             }
             return fallback(ctx, st, id, why, locked = false)
         }
         Notifier.showVerse(ctx, id)
-        return Delivery(if (Notifier.enabled(ctx)) "نوتفكيشن" else "اتمنعت: النوتفكيشن مقفولة للأبلكيشن")
+        return Delivery(if (Notifier.enabled(ctx)) "إشعار" else "اتمنعت: الإشعارات مقفولة للأبلكيشن")
     }
 
     /**
@@ -154,11 +154,11 @@ object Alarms {
         val res: Delivery? = when {
             // Stale (app was off, or the phone was off long past the window) or no longer wanted.
             until == null || now.isAfter(until.plusMinutes(10)) || id !in store.active(st) -> null
-            st.display != "popup" -> { Notifier.showVerse(ctx, id); Delivery("نوتفكيشن (متأخرة)") }
-            Popup.canShow(ctx) && Popup.show(ctx, id, st.theme, st.popupSeconds) -> Delivery("Pop-up (بعد ما الموبايل اتفتح)")
+            st.display != "popup" -> { Notifier.showVerse(ctx, id); Delivery("إشعار (متأخر)") }
+            Popup.canShow(ctx) && Popup.show(ctx, id, st.theme, st.popupSeconds) -> Delivery("كارت (بعد ما الموبايل اتفتح)")
             Popup.allowed(ctx) && PopupRetry.open(now, until) -> { keep = true; null }
             else -> Popup.allowed(ctx).let { locked ->
-                fallback(ctx, st, id, if (locked) "الموبايل فضل مقفول" else "مفيش إذن Pop-up", locked)
+                fallback(ctx, st, id, if (locked) "الموبايل فضل مقفول" else "مفيش إذن الظهور فوق التطبيقات", locked)
             }
         }
         if (keep) return

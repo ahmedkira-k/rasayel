@@ -101,13 +101,11 @@ No (مش بنستخدمه، ومفيش مكتبة إعلانات).
 - **المنبهات بالظبط:** سياسة جوجل بتقصر `USE_EXACT_ALARM` على أبلكيشنات المنبه والكالندر، وبتقول اللي غيرهم يستخدم `SCHEDULE_EXACT_ALARM` اللي المستخدم بيوافق عليه بنفسه. ده بالظبط اللي رسايل بيعمله: الإذن اختياري، ومن غيره الأبلكيشن بيحجز منبه تقريبي (`setAndAllowWhileIdle`) ومبيقعش.
 - **الظهور فوق التطبيقات:** صلاحية خاصة، وجوجل بتقول ودّي المستخدم لصفحة الإعدادات يوافق بنفسه، وده اللي بيحصل.
 
-من 1.0.2: أول ما الأبلكيشن يتفتح بعد التسطيب، فيه صفحة «الصلاحيات» بتشرح كل إذن، وجنب كل واحد زرار «اسمح» بيفتح صفحة النظام بتاعته (والمستخدم بيوافق بنفسه). الصفحة دي تتقفل بـ «يلا نبدأ» من غير ما يوافق على حاجة، وتتفتح تاني من الإعدادات. ومفيش أذونات جديدة في المانيفست: توفير البطارية بيفتح صفحة التطبيق في إعدادات الموبايل بس، من غير `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
-
 لو المراجعة سألت، الردود جاهزة:
 
-> **SCHEDULE_EXACT_ALARM:** Optional. The user allows it from the app's permissions screen (shown once after install, and from Settings) so a Quran verse reminder arrives at the exact time they chose (fixed daily times or short intervals). Without it the app books an inexact alarm with setAndAllowWhileIdle and keeps working.
+> **SCHEDULE_EXACT_ALARM:** Optional. The user turns it on from the app's settings so a Quran verse reminder arrives at the exact time they chose (fixed daily times or short intervals). Without it the app books an inexact alarm with setAndAllowWhileIdle and keeps working.
 
-> **SYSTEM_ALERT_WINDOW:** Optional. Used only for the user-chosen "pop-up" display mode: a small card with the verse that appears over the screen for a few seconds at the reminder time, then disappears. Pop-up is the default display for new installs; the app's permissions screen explains it and opens the system settings page, where the user allows it. Without it the verse comes as a normal notification. No ads, no other use.
+> **SYSTEM_ALERT_WINDOW:** Optional. Used only for the user-chosen "pop-up" display mode: a small card with the verse that appears over the screen for a few seconds at the reminder time, then disappears. Pop-up is the default display for new installs; the app's settings explain it and open the system settings page, where the user allows it. Without it the verse comes as a normal notification. No ads, no other use.
 
 > **RECEIVE_BOOT_COMPLETED:** Re-books the next reminder after the phone restarts. **POST_NOTIFICATIONS:** shows the verse.
 

@@ -72,13 +72,11 @@ object Env {
         File(ctx.filesDir, "state.json.bad").delete()
         File(ctx.filesDir, "state.json.tmp").delete()
         // The tests were written for the original defaults (notification, every 2 hours, quiet hours on)
-        // with the permissions screen already seen. A new install now starts differently
-        // (AppState.newInstall); StoreTest and OnboardingTest check that on a deleted file.
+        // A new install now starts differently (AppState.newInstall); StoreTest checks that on a deleted file.
         store().update {
             it.settings = io.github.ahmedkirak.rasayel.core.ScheduleSettings()
             it.display = "notification"
             it.popupFallback = true
-            it.onboarded = true
         }
         ctx.getSharedPreferences("share", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         nm.cancelAll()
