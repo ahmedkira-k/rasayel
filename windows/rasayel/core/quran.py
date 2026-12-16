@@ -37,6 +37,18 @@ def strip_basmala(s: int, a: int, text: str) -> str:
     return " ".join(words[BASMALA_WORDS:])
 
 
+# The rub el hizb sign (۞) marks where a quarter of a hizb starts. The Tanzil text puts it in
+# front of those ayat as a word of its own. It isn't part of the ayah, so the apps don't show
+# it: it's left out of displayed text only. The loaded text keeps it, so word numbers in ids
+# (which count it) stay the same.
+RUB_MARK = "\u06DE"
+
+
+def display(text: str) -> str:
+    """Text as the apps show it: without the rub el hizb sign."""
+    return " ".join(w for w in text.split(" ") if w != RUB_MARK)
+
+
 def migrate_id(verse_id: str) -> str | None:
     """A saved id from text version 1 (word numbers counted the basmala) in today's numbering.
     None if it can't be kept: a bad id, or a part that was only the basmala."""
@@ -76,14 +88,15 @@ class Quran:
         return self.ayat[(s, a)]
 
     def text(self, ref: VerseRef | str) -> str:
+        """The verse as the apps show it (see display)."""
         if isinstance(ref, str):
             ref = parse(ref)
         if ref.is_partial:
             words = self.ayah(ref.surah, ref.start).split(" ")
-            return " ".join(words[ref.word_from - 1 : ref.word_to])
+            return display(" ".join(words[ref.word_from - 1 : ref.word_to]))
         if ref.end == ref.start:
-            return self.ayah(ref.surah, ref.start)
-        return " ".join(f"{self.ayah(ref.surah, a)} ﴿{a}﴾" for a in range(ref.start, ref.end + 1))
+            return display(self.ayah(ref.surah, ref.start))
+        return " ".join(f"{display(self.ayah(ref.surah, a))} ﴿{a}﴾" for a in range(ref.start, ref.end + 1))
 
     def label(self, ref: VerseRef | str) -> str:
         if isinstance(ref, str):

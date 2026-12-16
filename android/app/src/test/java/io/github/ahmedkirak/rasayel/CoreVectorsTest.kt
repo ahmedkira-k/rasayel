@@ -117,5 +117,10 @@ class CoreVectorsTest {
         }
         val marks = v.getJSONObject("marks")
         marks.keys().forEach { w -> assertEquals("mark '$w'", marks.getBoolean(w), QuranText.isMark(w)) }
+        val disp = v.getJSONArray("display")
+        for (i in 0 until disp.length()) {
+            val c = disp.getJSONObject(i)
+            assertEquals("display $c", c.getString("expected"), QuranText.display(c.getString("text")))
+        }
     }
 }

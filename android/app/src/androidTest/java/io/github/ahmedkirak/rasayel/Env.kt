@@ -29,9 +29,25 @@ object Env {
     private val pm get() = ctx.getSystemService(PowerManager::class.java)
     private val km get() = ctx.getSystemService(KeyguardManager::class.java)
 
-    fun sh(cmd: String): String {
+    /**
+     * Runs a shell command and returns its output. Gives up after [timeoutSec] with an error that
+     * names the command, so a stuck command fails one test instead of hanging the whole run.
+     */
+    fun sh(cmd: String, timeoutSec: Long = 60): String {
         val pfd = inst.uiAutomation.executeShellCommand(cmd)
-        return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
+        val read = java.util.concurrent.FutureTask {
+            ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
+        }
+        Thread(read, "sh").apply { isDaemon = true }.start()
+        return try {
+            read.get(timeoutSec, java.util.concurrent.TimeUnit.SECONDS)
+        } catch (e: java.util.concurrent.TimeoutException) {
+            android.util.Log.e("Rasayel", "shell command stuck after ${timeoutSec}s: $cmd")
+            runCatching { pfd.close() }
+            throw AssertionError("shell command did not finish in ${timeoutSec}s: $cmd")
+        } catch (e: java.util.concurrent.ExecutionException) {
+            throw e.cause ?: e
+        }
     }
 
     private var deviceReady = false
@@ -120,10 +136,16 @@ val String.msg: String get() = substringAfter("  ")
 class ResetRule : TestRule {
     override fun apply(base: Statement, description: Description) = object : Statement() {
         override fun evaluate() {
-            Env.reset()
-            // one stuck test must fail on its own, not hang the whole run
+            // One stuck test must fail on its own, not hang the whole run, so the reset before it
+            // counts toward its time limit too (Env.sh also gives up on a stuck command).
+            val withReset = object : Statement() {
+                override fun evaluate() {
+                    Env.reset()
+                    base.evaluate()
+                }
+            }
             val limited = org.junit.internal.runners.statements.FailOnTimeout.builder()
-                .withTimeout(4, java.util.concurrent.TimeUnit.MINUTES).build(base)
+                .withTimeout(4, java.util.concurrent.TimeUnit.MINUTES).build(withReset)
             try { limited.evaluate() } finally { runCatching { Env.screenOn() } }
         }
     }

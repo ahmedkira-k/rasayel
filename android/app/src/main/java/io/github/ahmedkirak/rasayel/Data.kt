@@ -26,10 +26,11 @@ class Quran private constructor(
     fun ayah(s: Int, a: Int): String = ayat[key(s, a)] ?: ""
     fun words(s: Int, a: Int): List<String> = ayah(s, a).split(" ")
 
+    /** The verse as the app shows it (no rub el hizb sign, see [QuranText.display]). */
     fun text(ref: VerseRef): String = when {
-        ref.isPartial -> words(ref.surah, ref.start).subList(ref.wordFrom!! - 1, ref.wordTo!!).joinToString(" ")
-        ref.end == ref.start -> ayah(ref.surah, ref.start)
-        else -> (ref.start..ref.end).joinToString(" ") { "${ayah(ref.surah, it)} ﴿$it﴾" }
+        ref.isPartial -> QuranText.display(words(ref.surah, ref.start).subList(ref.wordFrom!! - 1, ref.wordTo!!).joinToString(" "))
+        ref.end == ref.start -> QuranText.display(ayah(ref.surah, ref.start))
+        else -> (ref.start..ref.end).joinToString(" ") { "${QuranText.display(ayah(ref.surah, it))} ﴿$it﴾" }
     }
 
     fun label(ref: VerseRef): String {

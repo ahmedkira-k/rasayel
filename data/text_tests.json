@@ -1,5 +1,5 @@
 {
- "_about": "Shared by windows/tests/test_core.py and android CoreVectorsTest. The Tanzil file puts the basmala at the start of ayah 1 of every surah but al-Fatiha and at-Tawba; the apps drop it when they load the text (the file itself is never edited). Saved word ids from before this change (text_version 1) are shifted by the 4 basmala words.",
+ "_about": "Shared by windows/tests/test_core.py and android CoreVectorsTest. The Tanzil file puts the basmala at the start of ayah 1 of every surah but al-Fatiha and at-Tawba; the apps drop it when they load the text (the file itself is never edited). Saved word ids from before this change (text_version 1) are shifted by the 4 basmala words. The apps also leave the rub el hizb sign (۞, a word of its own in the file) out of displayed text; word numbers still count it.",
  "basmala_strip": [
   {
    "surah": 1,
@@ -78,5 +78,23 @@
   "اللَّهِ": false,
   "الم": false,
   "": false
- }
+ },
+ "display": [
+  {
+   "text": "۞ نَبِّئْ عِبَادِي أَنِّي أَنَا الْغَفُورُ الرَّحِيمُ",
+   "expected": "نَبِّئْ عِبَادِي أَنِّي أَنَا الْغَفُورُ الرَّحِيمُ"
+  },
+  {
+   "text": "۞ قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ ۚ إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا ۚ إِنَّهُ هُوَ الْغَفُورُ الرَّحِيمُ",
+   "expected": "قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ ۚ إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا ۚ إِنَّهُ هُوَ الْغَفُورُ الرَّحِيمُ"
+  },
+  {
+   "text": "إِنَّ مَعَ الْعُسْرِ يُسْرًا",
+   "expected": "إِنَّ مَعَ الْعُسْرِ يُسْرًا"
+  },
+  {
+   "text": "۞",
+   "expected": ""
+  }
+ ]
 }

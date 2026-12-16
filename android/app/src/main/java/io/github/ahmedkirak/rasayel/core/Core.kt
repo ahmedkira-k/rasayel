@@ -293,4 +293,15 @@ object QuranText {
 
     /** A waqf/section mark standing alone, not a real word. */
     fun isMark(word: String): Boolean = MARKS.matches(word)
+
+    /**
+     * The rub el hizb sign (۞) marks where a quarter of a hizb starts. The Tanzil text puts it in
+     * front of those ayat as a word of its own. It isn't part of the ayah, so the apps don't show
+     * it: it's left out of displayed text only. The loaded text keeps it, so word numbers in ids
+     * (which count it) stay the same.
+     */
+    const val RUB_MARK = "\u06DE"
+
+    /** Text as the apps show it: without the rub el hizb sign. */
+    fun display(text: String): String = text.split(" ").filter { it != RUB_MARK }.joinToString(" ")
 }

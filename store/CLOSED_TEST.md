@@ -11,10 +11,10 @@
 
 | اليوم | إيه اللي يحصل |
 | --- | --- |
-| 0 | رفع `v1.0.0` على Closed testing، وتجهيز ليستة الإيميلات |
+| 0 | رفع `v1.0.1` على Closed testing، وتجهيز ليستة الإيميلات |
 | 0–3 | مراجعة جوجل لأول ريليز |
 | أول ما تتوافق | ابعت لينك الانضمام للتسترز، وتأكد إن كل واحد دوس «Become a tester» ونزّل من Play |
-| 1–14 | التسترز بيستخدموه عادي. **ارفع تحديث واحد على الأقل في النص** (مثلًا `v1.0.1` بتعديلات ليستة الآيات)، ده بيبيّن إن فيه تفاعل |
+| 1–14 | التسترز بيستخدموه عادي. **ارفع تحديث واحد على الأقل في النص** (مثلًا `v1.0.2` بتصليحات من ملاحظات التسترز)، ده بيبيّن إن فيه تفاعل |
 | 15 | Apply for production بالإجابات اللي تحت |
 | 15–22 | مراجعة جوجل، وبعدها النشر |
 
@@ -52,5 +52,5 @@
 - Expected installs in the first year: [اختار الرينج اللي تتوقعه، مثلًا 1K–10K].
 
 **Production readiness**
-- Changes from testing: [مثلًا: تعديل ليستة الآيات، تصليحات من الملاحظات، v1.0.1].
+- Changes from testing: [مثلًا: تصليحات من الملاحظات، v1.0.2].
 - How you knew it was ready: automated tests on emulators for every change, testers ran it for 14 days on their own phones with no crashes reported, and all feedback items were fixed or planned.

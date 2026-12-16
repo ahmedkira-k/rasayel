@@ -12,8 +12,9 @@ so no one can edit it by hand.
 
 The file puts the basmala at the start of ayah 1 of every surah except al-Fatiha (where it is
 ayah 1) and at-Tawbah. When the apps load the text they don't show that basmala as part of
-ayah 1, since it isn't part of the ayah. Nothing else is left out or changed, and the file
-itself stays exactly as Tanzil ships it. The app's credit line says so.
+ayah 1, since it isn't part of the ayah. The apps also don't show the rub el hizb sign (۞),
+which the file puts in front of some ayat as a separate mark. Nothing else is left out or
+changed, and the file itself stays exactly as Tanzil ships it. The app's credit line says so.
 
 Tanzil Quran Text — Copyright (C) Tanzil Project. License: Creative Commons
 Attribution 3.0. See the header/footer of the text file for the full terms.
