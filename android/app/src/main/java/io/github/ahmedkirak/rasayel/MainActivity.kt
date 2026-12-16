@@ -430,6 +430,7 @@ private fun HomeScreen(
     val ctx = LocalContext.current
     val exactOk = remember(tick) { Alarms.canExact(ctx) }
     val notifOk = remember(tick) { Notifier.enabled(ctx) }
+    val overlayOk = remember(tick) { Popup.allowed(ctx) }
     val next = remember(tick) { Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire) }
     var hero by remember(ids) { mutableStateOf(st.lastVerse?.takeIf { it in ids } ?: ids.firstOrNull()) }
 
@@ -486,7 +487,7 @@ private fun HomeScreen(
                     })
                 }
             }
-            if (st.active && needsNotifications(st) && !notifOk) item {
+            if (st.active && needsNotifications(st, overlayOk) && !notifOk) item {
                 NotificationsWarning()
             }
             if (st.settings.mode == "interval" && st.settings.intervalMinutes < 15 && !exactOk) item {
