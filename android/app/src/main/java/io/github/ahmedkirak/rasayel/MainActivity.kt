@@ -431,6 +431,9 @@ private fun HomeScreen(
     val exactOk = remember(tick) { Alarms.canExact(ctx) }
     val notifOk = remember(tick) { Notifier.enabled(ctx) }
     val overlayOk = remember(tick) { Popup.allowed(ctx) }
+    var overlayAsked by remember { mutableStateOf(false) }
+    var restrictedHelp by remember { mutableStateOf(false) }
+    LaunchedEffect(tick) { if (overlayAsked && !overlayOk && Build.VERSION.SDK_INT >= 33) restrictedHelp = true }
     val next = remember(tick) { Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire) }
     var hero by remember(ids) { mutableStateOf(st.lastVerse?.takeIf { it in ids } ?: ids.firstOrNull()) }
 
@@ -480,6 +483,13 @@ private fun HomeScreen(
                     Switch(on, { onToggle(it) })
                 }
             }
+            if (st.active && st.display == "popup" && !overlayOk) item {
+                // pop-up is the default, so a missing overlay permission comes right under the on/off switch
+                PermissionRow("الآيات مش هتظهر Pop-up", "اسمح بـ «الظهور فوق التطبيقات». من غيره هتوصلك نوتفكيشن.") {
+                    overlayAsked = true
+                    openSystem(ctx, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
+                }
+            }
             hero?.let { h ->
                 item {
                     HeroCard(q, h, if (st.active) next else null, onOpen = { go(Screen.View(h)) }, onShuffle = {
@@ -516,6 +526,11 @@ private fun HomeScreen(
             }
         }
     }
+
+    if (restrictedHelp) RestrictedHelpDialog(
+        onDismiss = { restrictedHelp = false; overlayAsked = false },
+        onOpenInfo = { restrictedHelp = false; overlayAsked = true },
+    )
 }
 
 @Composable

@@ -64,4 +64,17 @@ class OnboardingTest {
             shown("آياتي")
         }
     }
+
+    @Test fun tcO04_homeAsksForTheOverlayInPopupMode() {
+        Env.store().update { it.display = "popup"; it.active = true }
+        Env.overlay(false)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            shown("الآيات مش هتظهر Pop-up")
+        }
+        Env.overlay(true)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            shown("آياتي")
+            compose.onNodeWithText("الآيات مش هتظهر Pop-up").assertDoesNotExist()
+        }
+    }
 }
