@@ -483,8 +483,9 @@ private fun HomeScreen(
                     Switch(on, { onToggle(it) })
                 }
             }
-            if (st.active && st.display == "popup" && !overlayOk) item {
-                // pop-up is the default, so a missing overlay permission comes right under the on/off switch
+            if (st.display == "popup" && !overlayOk) item {
+                // pop-up is the default, so a missing overlay permission comes right under the on/off switch,
+                // paused or not: an update over an older install never sees the permissions screen
                 PermissionRow("الآيات مش هتظهر Pop-up", "اسمح بـ «الظهور فوق التطبيقات». من غيره هتوصلك نوتفكيشن.") {
                     overlayAsked = true
                     openSystem(ctx, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))

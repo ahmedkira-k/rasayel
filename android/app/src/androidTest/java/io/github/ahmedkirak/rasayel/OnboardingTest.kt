@@ -66,7 +66,7 @@ class OnboardingTest {
     }
 
     @Test fun tcO04_homeAsksForTheOverlayInPopupMode() {
-        Env.store().update { it.display = "popup"; it.active = true }
+        Env.store().update { it.display = "popup"; it.active = false } // shown even while sending is paused
         Env.overlay(false)
         ActivityScenario.launch(MainActivity::class.java).use {
             shown("الآيات مش هتظهر Pop-up")
