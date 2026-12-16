@@ -67,11 +67,6 @@ jobs:
               bad += not ok
           sys.exit(1 if bad else 0)
           PY
-      - name: TEMP website picture as base64 (removed before merge)
-        if: always()
-        run: |
-          [ -f shots/site/notification.png ] || exit 0
-          python -c "import base64,pathlib;print('SITEPNG-BEGIN');print(base64.b64encode(pathlib.Path('shots/site/notification.png').read_bytes()).decode());print('SITEPNG-END')"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
