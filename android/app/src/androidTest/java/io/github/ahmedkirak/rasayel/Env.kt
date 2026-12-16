@@ -62,7 +62,7 @@ object Env {
         deviceReady = true
     }
 
-    /** Fresh state.json (as on first install), no notifications, no alarm, overlay allowed, screen on. */
+    /** Fresh state.json (first-install verses, original settings, see below), no notifications, no alarm, overlay allowed, screen on. */
     fun reset() {
         prepareDevice()
         screenOn()
@@ -71,6 +71,13 @@ object Env {
         File(ctx.filesDir, "state.json").delete()
         File(ctx.filesDir, "state.json.bad").delete()
         File(ctx.filesDir, "state.json.tmp").delete()
+        // The tests were written for the original defaults (notification, every 2 hours, quiet hours on)
+        // A new install now starts differently (AppState.newInstall); StoreTest checks that on a deleted file.
+        store().update {
+            it.settings = io.github.ahmedkirak.rasayel.core.ScheduleSettings()
+            it.display = "notification"
+            it.popupFallback = true
+        }
         ctx.getSharedPreferences("share", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         nm.cancelAll()
         // A real phone clears them a moment later; wait, so no test sees the last test's notification.

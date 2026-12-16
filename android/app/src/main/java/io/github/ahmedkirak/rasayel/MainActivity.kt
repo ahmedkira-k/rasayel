@@ -405,6 +405,7 @@ private fun HomeScreen(
     val ctx = LocalContext.current
     val exactOk = remember(tick) { Alarms.canExact(ctx) }
     val notifOk = remember(tick) { Notifier.enabled(ctx) }
+    val overlayOk = remember(tick) { Popup.allowed(ctx) }
     val next = remember(tick) { Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire) }
     var hero by remember(ids) { mutableStateOf(st.lastVerse?.takeIf { it in ids } ?: ids.firstOrNull()) }
 
@@ -461,7 +462,7 @@ private fun HomeScreen(
                     })
                 }
             }
-            if (st.active && needsNotifications(st) && !notifOk) item {
+            if (st.active && needsNotifications(st, overlayOk) && !notifOk) item {
                 NotificationsWarning()
             }
             if (st.settings.mode == "interval" && st.settings.intervalMinutes < 15 && !exactOk) item {
@@ -935,7 +936,7 @@ private fun SettingsScreen(
                 }
                 if (!exactOk) {
                     Spacer(Modifier.height(10.dp))
-                    PermissionRow("المواعيد ممكن تتأخر شوية", "اسمح بـ «المنبّهات والتذكيرات» عشان توصل في معادها بالظبط (مهم لـ «كل دقيقة»).") {
+                    PermissionRow("المواعيد ممكن تتأخر شوية", "اسمح بـ «المنبّهات والتذكيرات» عشان توصل في معادها بالظبط (مهم للفترات القصيرة).") {
                         if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
                             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")),
                         )
@@ -945,22 +946,22 @@ private fun SettingsScreen(
 
             // ---- display
             SectionCard("شكل الرسالة") {
-                if (needsNotifications(st) && !notifOk) {
+                if (needsNotifications(st, overlayOk) && !notifOk) {
                     NotificationsWarning()
                     Spacer(Modifier.height(12.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OptionCard("نوتفكيشن", "فوق، زي الرسايل", Icons.Filled.Notifications, st.display == "notification", Modifier.weight(1f)) {
+                    OptionCard("إشعار", "فوق، زي الرسايل", Icons.Filled.Notifications, st.display == "notification", Modifier.weight(1f)) {
                         onChange { it.display = "notification" }
                     }
-                    OptionCard("Pop-up", "كارت بيدخل من الجنب على الشاشة", Icons.Filled.Star, st.display == "popup", Modifier.weight(1f)) {
+                    OptionCard("كارت", "بيدخل من الجنب على الشاشة", Icons.Filled.Star, st.display == "popup", Modifier.weight(1f)) {
                         onChange { it.display = "popup" }
                     }
                 }
                 if (st.display == "popup") {
                     Spacer(Modifier.height(10.dp))
                     if (!overlayOk) {
-                        PermissionRow("محتاج إذن «الظهور فوق التطبيقات»", "من غيره هتوصلك نوتفكيشن عادية.") {
+                        PermissionRow("محتاج إذن «الظهور فوق التطبيقات»", "من غيره هيوصلك إشعار عادي.") {
                             overlayAsked = true
                             ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
                         }
@@ -989,8 +990,8 @@ private fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("لو الموبايل مقفول", style = MaterialTheme.typography.titleSmall)
-                            Muted("هيستنى لحد ما تفتحه (لحد 20 دقيقة) ويظهر الـ Pop-up. لو فضل مقفول: " +
-                                if (st.popupFallback) "هتوصلك نوتفكيشن بداله" else "مفيش حاجة، والآية تستنى المرة الجاية")
+                            Muted("هيستنى لحد ما تفتحه (لحد 20 دقيقة) ويظهر الكارت. لو فضل مقفول: " +
+                                if (st.popupFallback) "هيوصلك إشعار بداله" else "مفيش حاجة، والآية تستنى المرة الجاية")
                         }
                         Switch(st.popupFallback, { v -> onChange { it.popupFallback = v } })
                     }
@@ -1109,14 +1110,15 @@ private fun OptionCard(title: String, desc: String, icon: ImageVector, selected:
     }
 }
 
-/** Notifications carry the verse, or catch it when a pop-up can't show. */
-private fun needsNotifications(st: AppState) = st.display == "notification" || st.popupFallback
+/** Notifications carry the verse, or catch it when a pop-up can't show (no permission, or locked with the fallback on). */
+private fun needsNotifications(st: AppState, overlayOk: Boolean) =
+    st.display == "notification" || st.popupFallback || !overlayOk
 
 /** Notifications are off (permission refused, or turned off for the app): nothing would arrive. */
 @Composable
 private fun NotificationsWarning() {
     val ctx = LocalContext.current
-    PermissionRow("النوتفكيشن مقفولة، فالآيات مش هتوصلك", "افتحها لـ «رسايل» من إعدادات الموبايل.") {
+    PermissionRow("الإشعارات مقفولة، فالآيات مش هتوصلك", "افتحها لـ «رسايل» من إعدادات الموبايل.") {
         ctx.startActivity(
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName),
         )
@@ -1126,7 +1128,7 @@ private fun NotificationsWarning() {
 @Composable
 private fun ExactWarning() {
     val ctx = LocalContext.current
-    PermissionRow("الرسايل مش هتيجي كل دقيقة بالظبط", "أندرويد ممكن يأخّرها إلا لو سمحت بـ «المنبّهات والتذكيرات».") {
+    PermissionRow("الرسايل ممكن تتأخر عن معادها", "أندرويد ممكن يأخّرها إلا لو سمحت بـ «المنبّهات والتذكيرات».") {
         if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")),
         )

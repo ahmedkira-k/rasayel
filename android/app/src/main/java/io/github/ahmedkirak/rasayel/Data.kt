@@ -118,7 +118,23 @@ data class AppState(
     var pendingUntil: LocalDateTime? = null,
     var textVersion: Int = QuranText.TEXT_VERSION, // word numbering of saved ids (see QuranText)
     var announcedCatalogVersion: Int = 0,  // last catalog whose new verses got a notification
-)
+) {
+    companion object {
+        /**
+         * A new install (or a broken state.json started over). These differ from the field defaults
+         * above, which are what an older file with a missing key means: a verse every 5 minutes as a
+         * pop-up, no quiet hours, nothing while the phone is locked, theme follows the system.
+         * Existing users keep whatever their file says.
+         */
+        fun newInstall(catalogVersion: Int) = AppState(
+            settings = ScheduleSettings(intervalMinutes = 5, quietEnabled = false),
+            display = "popup",
+            popupFallback = false,
+            theme = "system",
+            announcedCatalogVersion = catalogVersion,
+        )
+    }
+}
 
 /**
  * One lock for state.json in the whole process. The screen and the alarm receivers each make
@@ -145,7 +161,7 @@ class Store(private val ctx: Context) {
 
     /** First run: everything shipped counts as already seen, no "new verses" banner. */
     private fun fresh(): AppState {
-        val st = AppState(announcedCatalogVersion = catalog.version)
+        val st = AppState.newInstall(catalog.version)
         Merge.markSeen(catalog, st.user)
         save(st)
         return st
