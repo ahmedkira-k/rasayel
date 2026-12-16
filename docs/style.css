@@ -2,7 +2,7 @@
    no trackers. Light by default; the header button switches to dark (a tiny inline script in
    each page sets data-theme on <html> and keeps the choice in this browser's localStorage). */
 :root {
-  color-scheme: light;
+  color-scheme: light; --theme-switch: 1; /* the pages' script shows the switch only when it sees this */
   --bg: #f6f2ea; --card: #ffffff; --ink: #24231f; --muted: #6b675d; --line: #e4ddcf;
   --green: #12735a; --green-dark: #0b4f3e; --mint: #d6ede3; --gold: #b8862b;
 }
