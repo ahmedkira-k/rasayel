@@ -92,6 +92,9 @@ class AlarmTest {
 
     @Test fun tcA12_receiverSurvivesACorruptStateFile() {
         java.io.File(ctx.filesDir, "state.json").writeText("garbage")
+        // starting over gives the new-install settings (pop-up); without the overlay permission
+        // that comes as a notification, which this test can see (and no pop-up covers later tests)
+        Env.overlay(false)
         fireReceiver()
         assertTrue(Env.waitUntil { Env.verseNotification() != null })
         assertTrue(java.io.File(ctx.filesDir, "state.json.bad").exists())
