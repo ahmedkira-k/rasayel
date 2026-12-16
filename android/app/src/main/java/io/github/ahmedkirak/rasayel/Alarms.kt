@@ -84,9 +84,13 @@ object Alarms {
      */
     data class Delivery(val line: String, val requeue: Boolean = false, val locked: Boolean = false)
 
-    /** A pop-up that can't be shown: a notification instead, or keep the verse for next time. */
-    private fun fallback(ctx: Context, st: AppState, id: String, why: String): Delivery {
-        if (!st.popupFallback) return Delivery("اتخطّت ($why)", requeue = true) // not shown: keep it for next time
+    /**
+     * A pop-up that can't be shown: a notification instead. Only a locked phone asks the user's
+     * "if the phone is locked" choice, which may keep the verse for next time instead. No overlay
+     * permission, or a pop-up that failed, always gets a notification, as Settings promises.
+     */
+    private fun fallback(ctx: Context, st: AppState, id: String, why: String, locked: Boolean): Delivery {
+        if (locked && !st.popupFallback) return Delivery("اتخطّت ($why)", requeue = true) // not shown: keep it for next time
         Notifier.showVerse(ctx, id)
         return Delivery("نوتفكيشن ($why)")
     }
@@ -100,7 +104,7 @@ object Alarms {
                 Popup.show(ctx, id, st.theme, st.popupSeconds) -> return Delivery("Pop-up")
                 else -> "الـ Pop-up فشل"
             }
-            return fallback(ctx, st, id, why)
+            return fallback(ctx, st, id, why, locked = false)
         }
         Notifier.showVerse(ctx, id)
         return Delivery(if (Notifier.enabled(ctx)) "نوتفكيشن" else "اتمنعت: النوتفكيشن مقفولة للأبلكيشن")
@@ -120,7 +124,7 @@ object Alarms {
         val nextRegular = Schedule.nextFire(now, picked.settings, if (setLastFire) now else picked.lastFire)
         val until = PopupRetry.until(now, picked.settings, nextRegular)
         val retry = res?.locked == true && PopupRetry.worthIt(now, until)
-        if (res?.locked == true && !retry) res = fallback(ctx, picked, id!!, res!!.line)
+        if (res?.locked == true && !retry) res = fallback(ctx, picked, id!!, res!!.line, locked = true)
         return store.update { st ->
             val vid = id
             if (vid != null && res!!.requeue) st.bag.add(0, vid)
@@ -153,7 +157,9 @@ object Alarms {
             st.display != "popup" -> { Notifier.showVerse(ctx, id); Delivery("نوتفكيشن (متأخرة)") }
             Popup.canShow(ctx) && Popup.show(ctx, id, st.theme, st.popupSeconds) -> Delivery("Pop-up (بعد ما الموبايل اتفتح)")
             Popup.allowed(ctx) && PopupRetry.open(now, until) -> { keep = true; null }
-            else -> fallback(ctx, st, id, if (Popup.allowed(ctx)) "الموبايل فضل مقفول" else "مفيش إذن Pop-up")
+            else -> Popup.allowed(ctx).let { locked ->
+                fallback(ctx, st, id, if (locked) "الموبايل فضل مقفول" else "مفيش إذن Pop-up", locked)
+            }
         }
         if (keep) return
         store.update { s ->

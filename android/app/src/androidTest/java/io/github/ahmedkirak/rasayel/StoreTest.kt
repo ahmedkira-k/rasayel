@@ -23,13 +23,16 @@ class StoreTest {
     private val cat get() = store.catalog
 
     @Test fun tcS01_firstRunDefaults() {
+        File(Env.ctx.filesDir, "state.json").delete() // Env.reset writes the older test baseline
         val st = store.load()
         assertTrue(st.active)
-        assertEquals("notification", st.display)
+        assertEquals("popup", st.display)
         assertEquals("system", st.theme)
         assertEquals("interval", st.settings.mode)
-        assertEquals(120, st.settings.intervalMinutes)
-        assertTrue(st.popupFallback)
+        assertEquals(5, st.settings.intervalMinutes)
+        assertFalse(st.settings.quietEnabled)
+        assertFalse(st.popupFallback) // locked phone: nothing, the verse waits
+        assertFalse(st.onboarded)     // the permissions screen comes first
         assertEquals(cat.version, st.user.seenCatalogVersion) // first run: nothing counts as "new"
         assertTrue(Merge.new(cat, st.user).isEmpty())
         assertEquals(cat.verses.size, store.active(st).size)
@@ -71,6 +74,15 @@ class StoreTest {
         File(Env.ctx.filesDir, "state.json").writeText("{}")
         val st = store.load()
         assertTrue(st.active); assertEquals(120, st.settings.intervalMinutes); assertNull(st.pendingPopup)
+        // a file from an older version keeps the old meaning of missing keys, and skips the permissions screen
+        assertEquals("notification", st.display); assertTrue(st.popupFallback); assertTrue(st.onboarded)
+    }
+
+    @Test fun tcS19_onboardedSurvivesSaveAndLoad() {
+        store.update { it.onboarded = false }
+        assertFalse(store.load().onboarded)
+        store.update { it.onboarded = true }
+        assertTrue(store.load().onboarded)
     }
 
     @Test fun tcS05_popupSecondsOutOfRangeIsClamped() {

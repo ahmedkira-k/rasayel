@@ -190,12 +190,20 @@ version, run the `lockfiles` workflow on the branch. Use `./gradlew`, not a syst
   Keep `SCHEDULE_EXACT_ALARM` as an optional permission, and keep the inexact fallback working
   when it's missing or taken back.
 - **Permissions**: POST_NOTIFICATIONS (13+), RECEIVE_BOOT_COMPLETED, optional
-  SCHEDULE_EXACT_ALARM and SYSTEM_ALERT_WINDOW (pop-up mode). Optional ones are asked for only
-  from Settings when the user turns the feature on. Every permission change must be reflected in
+  SCHEDULE_EXACT_ALARM and SYSTEM_ALERT_WINDOW (pop-up mode). A new install opens on the
+  permissions screen (`PermissionsScreen`, also reachable from Settings): one "allow" button per
+  permission, each opening the system dialog/page, plus battery optimisation (app info page only:
+  no `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, Play restricts it). All of them stay optional: the app
+  must keep working when any is refused. Every permission change must be reflected in
   `docs/privacy.html` and `store/PLAY_CONSOLE.md` (Play may ask to justify the overlay and exact
   alarm permissions).
-- Pop-up: shown only when the phone is unlocked and the overlay is allowed; otherwise it falls
-  back to a notification or is retried, per the user's setting.
+- Pop-up: shown only when the phone is unlocked and the overlay is allowed. Locked phone: retried,
+  then a notification or nothing, per the user's "if the phone is locked" setting. No overlay
+  permission (or the pop-up failed): always a notification.
+- **Defaults**: a new install gets `AppState.newInstall` (every 5 min, pop-up, no quiet hours,
+  nothing while locked, system theme, `onboarded = false`). The field defaults in `AppState` /
+  `ScheduleSettings` mean "key missing in an older file" and stay as they were; the Python core's
+  defaults are not involved. `Env.reset()` in the on-device tests writes the older baseline on purpose.
 - Any receiver or provider you add: `exported="false"` unless it truly must be public.
 - Treat every intent extra as untrusted (the launcher activity is exported): e.g. check
   `verse_id` with `Quran.isValid` before using it, and never let an extra pick a file path or

@@ -119,13 +119,16 @@ class DeliveryTest {
         assertNull(st.pendingPopup) // no permission: nothing to wait for
     }
 
-    @Test fun tcD14_noOverlayPermissionNoFallbackKeepsTheVerse() {
+    @Test fun tcD14_noOverlayPermissionStillNotifiesWithFallbackOff() {
+        // "if the phone is locked" is only about a locked phone: without the permission the
+        // pop-up can never show, so the verse comes as a notification (new installs skip the
+        // permission often, and start with the fallback off)
         popupMode(fallback = false)
         Env.overlay(false)
         val st = Alarms.fireOne(ctx, store)
-        assertNull(Env.verseNotification())
-        assertEquals(st.lastVerse, st.bag.first()) // back at the front of the queue
-        assertTrue(st.log.first().msg.startsWith("اتخطّت"))
+        assertNotNull(Env.awaitVerseNotification())
+        assertTrue(st.log.first().msg.contains("مفيش إذن Pop-up"))
+        assertNull(st.pendingPopup)
     }
 
     // ---------------------------------------------------------------- locked phone
