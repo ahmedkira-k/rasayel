@@ -32,11 +32,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -950,11 +952,11 @@ private fun SettingsScreen(
                     NotificationsWarning()
                     Spacer(Modifier.height(12.dp))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OptionCard("إشعار", "فوق، زي الرسايل", Icons.Filled.Notifications, st.display == "notification", Modifier.weight(1f)) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OptionCard("إشعار", "فوق، زي الرسايل", Icons.Filled.Notifications, st.display == "notification", Modifier.weight(1f).fillMaxHeight()) {
                         onChange { it.display = "notification" }
                     }
-                    OptionCard("كارت", "بيدخل من الجنب على الشاشة", Icons.Filled.Star, st.display == "popup", Modifier.weight(1f)) {
+                    OptionCard("كارت", "بيدخل من الجنب على الشاشة", Icons.Filled.Star, st.display == "popup", Modifier.weight(1f).fillMaxHeight()) {
                         onChange { it.display = "popup" }
                     }
                 }
@@ -1103,9 +1105,13 @@ private fun OptionCard(title: String, desc: String, icon: ImageVector, selected:
             .border(if (selected) 2.dp else 1.dp, if (selected) c.primary else c.outlineVariant, MaterialTheme.shapes.medium)
             .clickable(onClick = onClick).padding(14.dp),
     ) {
-        Icon(icon, null, tint = if (selected) c.primary else LocalExtra.current.muted)
-        Spacer(Modifier.height(10.dp))
-        Text(title, style = MaterialTheme.typography.titleSmall, color = if (selected) c.onPrimaryContainer else c.onSurface)
+        // icon beside the title, not on a line of its own: keeps the card short
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(20.dp), tint = if (selected) c.primary else LocalExtra.current.muted)
+            Spacer(Modifier.width(8.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall, color = if (selected) c.onPrimaryContainer else c.onSurface)
+        }
+        Spacer(Modifier.height(4.dp))
         Text(desc, fontSize = 12.sp, lineHeight = 17.sp, color = if (selected) c.onPrimaryContainer.copy(alpha = .8f) else LocalExtra.current.muted)
     }
 }
