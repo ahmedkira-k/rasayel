@@ -32,7 +32,7 @@ jobs:
         env: { APP_VERSION: "0.0.${{ github.run_number }}" }
         run: |
           set -o pipefail
-          ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease bundleRelease 2>&1 | tee ../android.log
+          bash ../.github/scripts/gradle.sh --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease bundleRelease 2>&1 | tee ../android.log
           cp app/build/outputs/apk/debug/app-debug.apk ../rasayel-debug.apk
           ls -la app/build/outputs/apk/release/ | tee -a ../android.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -21,6 +21,8 @@ has_alarm() { for _ in $(seq 1 20); do alarm_lines >/dev/null && return 0; sleep
 # right after a reboot, so wait for the alarm itself rather than a fixed time.
 booked_within() { local s=$1; for _ in $(seq 1 "$s"); do alarm_lines >/dev/null && return 0; sleep 1; done; return 1; }
 diag() { # what the system and the app said, when a receiver check fails
+  log "diag: the app's package state (a stopped app gets no broadcasts):"
+  adb shell dumpsys package "$PKG" 2>/dev/null | grep -E "stopped=|notLaunched=" | head -3
   log "diag: pending broadcasts mentioning the app or boot:"
   adb shell dumpsys activity broadcasts 2>/dev/null | grep -E "BOOT_COMPLETED|MY_PACKAGE_REPLACED|EXACT_ALARM|$PKG" | head -15
   log "diag: app log:"
@@ -66,8 +68,15 @@ launch
 check "TC-E03b reopening books it again" has_alarm
 
 # TC-E04: reboot: the boot receiver books the alarm without the app being opened
+# Wait first: TC-E03a force-stopped the app, which puts it in Android's "stopped" state, and the
+# launch in TC-E03b took it out again, but Android writes that to disk only about 10 s later.
+# Rebooting sooner can bring the app back stopped, and Android sends a stopped app no broadcasts,
+# which fits the API 34 runs where the boot, update and permission checks below all failed
+# together. The diagnostics print the app's stopped= flag if this ever fails again.
+sleep 15
 log "rebooting..."
 adb reboot
+timeout 60 adb wait-for-disconnect >/dev/null 2>&1 # don't mistake the old, still-running system for the new one
 if wait_boot; then
   setup
   check_receiver "TC-E04 alarm booked again after reboot" 180

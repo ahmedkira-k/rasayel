@@ -146,10 +146,11 @@ class AlarmTest {
     private fun realAlarm(doze: Boolean) {
         val st = Env.setState { it.settings = it.settings.copy(intervalMinutes = 1, quietEnabled = false); it.lastFire = Env.now() }
         val next = Alarms.scheduleNext(ctx, st)!!
+        // Plain Android images ship with Doze turned off (config_enableAutoPowerModes);
+        // phones have it on already. Note how it was, to leave it that way afterwards.
+        val dozeWasOn = Env.sh("dumpsys deviceidle enabled deep").trim() == "1"
         if (doze) {
             Env.screenOff()
-            // Plain Android images ship with Doze turned off (config_enableAutoPowerModes),
-            // so turn it on first; phones have it on already.
             Env.sh("dumpsys deviceidle enable deep")
             val forced = Env.sh("dumpsys deviceidle force-idle")
             val state = Env.sh("dumpsys deviceidle get deep")
@@ -159,7 +160,11 @@ class AlarmTest {
             val waitMs = Duration.between(Env.now(), next).toMillis() + 60_000
             assertTrue("alarm for $next never fired (doze=$doze)", Env.waitUntil(waitMs) { Env.verseNotification() != null })
         } finally {
+            // Screen on first: with the screen off and Doze on, the device may go back to sleep
+            // in the middle of this cleanup (seen on API 29: the whole run then hung).
+            runCatching { Env.screenOn() }
             Env.sh("dumpsys deviceidle unforce")
+            if (doze && !dozeWasOn) Env.sh("dumpsys deviceidle disable deep")
         }
     }
 
