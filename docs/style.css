@@ -67,7 +67,7 @@ h2 { font-size: 22px; margin: 36px 0 10px; }
 
 .shots { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x mandatory; }
 .shots img {
-  width: 200px; flex: 0 0 auto; border-radius: 22px; border: 1px solid var(--line);
+  height: 356px; width: auto; max-width: none; flex: 0 0 auto; /* same height for all: the notification and pop-up shots are wider */ border-radius: 22px; border: 1px solid var(--line);
   scroll-snap-align: start; background: var(--card);
 }
 .note { background: var(--mint); border-radius: 18px; padding: 14px 18px; }
