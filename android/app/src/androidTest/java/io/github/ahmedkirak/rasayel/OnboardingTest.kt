@@ -65,15 +65,19 @@ class OnboardingTest {
         }
     }
 
-    @Test fun tcO04_homeAsksForTheOverlayInPopupMode() {
-        Env.store().update { it.display = "popup"; it.active = false } // shown even while sending is paused
+    @Test fun tcO04_missingOverlayOpensThePermissionsScreenThenHomeKeepsAsking() {
+        Env.store().update { it.display = "popup"; it.active = false } // an older install, sending paused
         Env.overlay(false)
         ActivityScenario.launch(MainActivity::class.java).use {
-            shown("الآيات مش هتظهر Pop-up")
+            shown("محتاجين منك إذن")
+            assertTrue(compose.onAllNodesWithText("اسمح").fetchSemanticsNodes().isNotEmpty())
+            compose.onNodeWithText("تمام").performScrollTo().performClick()
+            shown("الآيات مش هتظهر Pop-up") // skipped: Home still asks
         }
         Env.overlay(true)
         ActivityScenario.launch(MainActivity::class.java).use {
             shown("آياتي")
+            compose.onNodeWithText("محتاجين منك إذن").assertDoesNotExist()
             compose.onNodeWithText("الآيات مش هتظهر Pop-up").assertDoesNotExist()
         }
     }

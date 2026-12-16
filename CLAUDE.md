@@ -191,7 +191,8 @@ version, run the `lockfiles` workflow on the branch. Use `./gradlew`, not a syst
   when it's missing or taken back.
 - **Permissions**: POST_NOTIFICATIONS (13+), RECEIVE_BOOT_COMPLETED, optional
   SCHEDULE_EXACT_ALARM and SYSTEM_ALERT_WINDOW (pop-up mode). A new install opens on the
-  permissions screen (`PermissionsScreen`, also reachable from Settings): one "allow" button per
+  permissions screen (`PermissionsScreen`, also reachable from Settings), and so does any later launch
+  while the chosen settings need a permission that is off (`missingNeeded`): one "allow" button per
   permission, each opening the system dialog/page, plus battery optimisation (app info page only:
   no `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, Play restricts it). All of them stay optional: the app
   must keep working when any is refused. Every permission change must be reflected in

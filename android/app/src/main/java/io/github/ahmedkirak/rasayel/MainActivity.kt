@@ -141,8 +141,11 @@ private sealed interface Screen {
     data object Settings : Screen
     data class Pick(val surah: Int, val ayah: Int) : Screen
     data class View(val id: String) : Screen
-    /** The permissions screen: on a new install before anything else ([first]), or from Settings. */
-    data class Permissions(val first: Boolean) : Screen
+    /**
+     * The permissions screen: on a new install before anything else ([first]), on any other
+     * launch while a permission the chosen settings need is missing ([missing]), or from Settings.
+     */
+    data class Permissions(val first: Boolean, val missing: Boolean = false) : Screen
 }
 
 /** Keeps the open screen across rotation, dark-mode switches and the process being restored. */
@@ -154,7 +157,7 @@ private val ScreenSaver = Saver<Screen, String>(
             Screen.Settings -> "settings"
             is Screen.Pick -> "pick:${it.surah}:${it.ayah}"
             is Screen.View -> "view:${it.id}"
-            is Screen.Permissions -> if (it.first) "perms:first" else "perms"
+            is Screen.Permissions -> if (it.first) "perms:first" else if (it.missing) "perms:missing" else "perms"
         }
     },
     restore = { v ->
@@ -164,7 +167,7 @@ private val ScreenSaver = Saver<Screen, String>(
             "settings" -> Screen.Settings
             "pick" -> Screen.Pick(p[1].toInt(), p[2].toInt())
             "view" -> Screen.View(v.removePrefix("view:"))
-            "perms" -> Screen.Permissions(first = p.getOrNull(1) == "first")
+            "perms" -> Screen.Permissions(first = p.getOrNull(1) == "first", missing = p.getOrNull(1) == "missing")
             else -> Screen.Home
         }
     },
@@ -241,9 +244,15 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
     val cat = store.catalog
     val st by remember { mutableStateOf(store.load()) }
     var rev by remember { mutableIntStateOf(0) }
-    // a new install opens on the permissions screen; everyone else on home
+    // a new install opens on the permissions screen, and so does any launch while the settings
+    // need a permission that's off (an update over an older install, or one taken back later);
+    // everyone else on home
     var screen by rememberSaveable(stateSaver = ScreenSaver) {
-        mutableStateOf<Screen>(if (st.onboarded) Screen.Home else Screen.Permissions(first = true))
+        mutableStateOf<Screen>(when {
+            !st.onboarded -> Screen.Permissions(first = true)
+            missingNeeded(ctx, st) -> Screen.Permissions(first = false, missing = true)
+            else -> Screen.Home
+        })
     }
     // worked out before the first save marks them seen, and kept across rotation
     val fresh = rememberSaveable { ArrayList(Merge.new(cat, st.user)) }.toSet()
@@ -268,8 +277,8 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
 
     val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { rev++ }
     LaunchedEffect(Unit) {
-        // a new install asks from the permissions screen instead, one permission at a time
-        if (st.onboarded && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+        // the permissions screen asks itself, one permission at a time
+        if (screen == Screen.Home && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
         if (st.user.seenCatalogVersion != cat.version) Merge.markSeen(cat, st.user)
         commit()
     }
@@ -350,7 +359,7 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
                         )
                         is Screen.View -> ViewScreen(quran, s.id, back = { screen = Screen.Home })
                         is Screen.Permissions -> PermissionsScreen(
-                            tick, s.first, done = { leavePermissions() },
+                            tick, s.first, s.missing, done = { leavePermissions() },
                             askNotifications = { askNotif.launch(Manifest.permission.POST_NOTIFICATIONS) },
                         )
                     }
@@ -1136,6 +1145,12 @@ private fun OptionCard(title: String, desc: String, icon: ImageVector, selected:
     }
 }
 
+/** A permission the current settings can't do without is off: the overlay in pop-up mode, or notifications when they carry verses. */
+private fun missingNeeded(ctx: android.content.Context, st: AppState): Boolean {
+    val overlayOk = Popup.allowed(ctx)
+    return (st.display == "popup" && !overlayOk) || (needsNotifications(st, overlayOk) && !Notifier.enabled(ctx))
+}
+
 /** Notifications carry the verse, or catch it when a pop-up can't show (no permission, or locked with the fallback on). */
 private fun needsNotifications(st: AppState, overlayOk: Boolean) =
     st.display == "notification" || st.popupFallback || !overlayOk
@@ -1222,7 +1237,7 @@ private fun openSystem(ctx: android.content.Context, intent: Intent) {
  * Settings. Nothing here is required: without each one the app still works, as the texts say.
  */
 @Composable
-private fun PermissionsScreen(tick: Int, first: Boolean, done: () -> Unit, askNotifications: () -> Unit) {
+private fun PermissionsScreen(tick: Int, first: Boolean, missing: Boolean, done: () -> Unit, askNotifications: () -> Unit) {
     val ctx = LocalContext.current
     val pkg = ctx.packageName
     val notifOk = remember(tick) { Notifier.enabled(ctx) }
@@ -1238,7 +1253,7 @@ private fun PermissionsScreen(tick: Int, first: Boolean, done: () -> Unit, askNo
     LaunchedEffect(tick) { if (overlayAsked && !overlayOk && Build.VERSION.SDK_INT >= 33) restrictedHelp = true }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
-        Column(Modifier.statusBarsPadding()) { if (!first) TopBar("الصلاحيات", done) }
+        Column(Modifier.statusBarsPadding()) { if (!first && !missing) TopBar("الصلاحيات", done) }
     }) { pad ->
         Column(
             Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
@@ -1248,6 +1263,11 @@ private fun PermissionsScreen(tick: Int, first: Boolean, done: () -> Unit, askNo
                 Spacer(Modifier.height(20.dp))
                 Text("أهلاً بيك في «رسايل»", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("عشان الآيات توصلك في معادها، الأبلكيشن محتاج كام إذن من الموبايل. دوس «اسمح» جنب كل واحد، ووافق، وارجع هنا.",
+                    fontSize = 15.sp, lineHeight = 23.sp)
+            } else if (missing) {
+                Spacer(Modifier.height(20.dp))
+                Text("محتاجين منك إذن", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("من غيره الآيات مش هتوصلك بالشكل اللي اخترته. دوس «اسمح» جنب اللي ناقص، ووافق، وارجع هنا.",
                     fontSize = 15.sp, lineHeight = 23.sp)
             } else {
                 Muted("دوس «اسمح» جنب أي إذن ناقص، ووافق، وارجع هنا.", Modifier.padding(horizontal = 6.dp))
