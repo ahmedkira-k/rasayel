@@ -18,40 +18,40 @@ Daemon will be stopped at the end of the build
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
 > Task :app:preDebugUnitTestBuild
-> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
 > Task :app:javaPreCompileDebug
 > Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
 > Task :app:mergeDebugShaders
-> Task :app:processDebugManifestForPackage
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
 > Task :app:desugarDebugFileDependencies
 > Task :app:compressDebugAssets
 > Task :app:mergeDebugJniLibFolders
+> Task :app:processDebugManifestForPackage
 > Task :app:checkDebugDuplicateClasses
-> Task :app:mergeDebugNativeLibs
-> Task :app:processDebugResources
 > Task :app:mergeLibDexDebug
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
+> Task :app:mergeDebugNativeLibs
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:preReleaseBuild
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:processDebugResources
 
 > Task :app:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
 
-> Task :app:writeDebugSigningConfigVersions
-> Task :app:preReleaseBuild
-> Task :app:mergeReleaseJniLibFolders
 > Task :app:mergeReleaseNativeLibs
-> Task :app:buildKotlinToolingMetadata
 
 > Task :app:stripReleaseDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
 
-> Task :app:checkReleaseDuplicateClasses
-> Task :app:generateReleaseBuildConfig
+> Task :app:buildKotlinToolingMetadata
 > Task :app:extractReleaseNativeSymbolTables
 > Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:generateReleaseBuildConfig
+> Task :app:checkReleaseDuplicateClasses
 > Task :app:generateReleaseResValues
 > Task :app:checkReleaseAarMetadata
 > Task :app:mapReleaseSourceSetPaths
@@ -63,17 +63,16 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:processReleaseMainManifest
 > Task :app:processReleaseManifest
 > Task :app:processReleaseManifestForPackage
-> Task :app:mergeReleaseResources
 > Task :app:javaPreCompileRelease
+> Task :app:mergeReleaseResources
 > Task :app:mergeReleaseArtProfile
-> Task :app:processReleaseResources
 > Task :app:extractProguardFiles
 > Task :app:mergeReleaseStartupProfile
 > Task :app:mergeReleaseShaders
 > Task :app:compileReleaseShaders NO-SOURCE
 > Task :app:generateReleaseAssets UP-TO-DATE
 > Task :app:mergeReleaseAssets
-> Task :app:mergeExtDexDebug
+> Task :app:processReleaseResources
 > Task :app:compressReleaseAssets
 > Task :app:extractReleaseVersionControlInfo
 > Task :app:collectReleaseDependencies
@@ -82,37 +81,39 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:writeReleaseSigningConfigVersions
 > Task :app:configureReleaseDependencies
 > Task :app:parseReleaseIntegrityConfig
-> Task :app:compileDebugKotlin
-w: file:///home/runner/work/rasayel/rasayel/android/app/src/main/java/io/github/ahmedkirak/rasayel/MainActivity.kt:640:27 'val Icons.Filled.KeyboardArrowLeft: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.KeyboardArrowLeft.
+> Task :app:mergeExtDexDebug
 
 > Task :app:compileReleaseKotlin
 w: file:///home/runner/work/rasayel/rasayel/android/app/src/main/java/io/github/ahmedkirak/rasayel/MainActivity.kt:640:27 'val Icons.Filled.KeyboardArrowLeft: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.KeyboardArrowLeft.
 
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/rasayel/rasayel/android/app/src/main/java/io/github/ahmedkirak/rasayel/MainActivity.kt:640:27 'val Icons.Filled.KeyboardArrowLeft: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.KeyboardArrowLeft.
+
+> Task :app:compileReleaseJavaWithJavac
 > Task :app:compileDebugJavaWithJavac
 > Task :app:processDebugJavaRes
 > Task :app:bundleDebugClassesToCompileJar
 > Task :app:bundleDebugClassesToRuntimeJar
-> Task :app:dexBuilderDebug
-> Task :app:mergeDebugGlobalSynthetics
-> Task :app:compileReleaseJavaWithJavac
-> Task :app:mergeProjectDexDebug
-> Task :app:mergeReleaseGeneratedProguardFiles
-> Task :app:processReleaseJavaRes
-> Task :app:mergeDebugJavaResource
 > Task :app:compileDebugUnitTestKotlin
+> Task :app:dexBuilderDebug
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
-> Task :app:mergeReleaseJavaResource
-> Task :app:expandReleaseArtProfileWildcards
 > Task :app:testDebugUnitTest
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:processReleaseJavaRes
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeReleaseJavaResource
+> Task :app:mergeDebugJavaResource
 > Task :app:generateReleaseLintVitalReportModel
+> Task :app:expandReleaseArtProfileWildcards
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-> Task :app:minifyReleaseWithR8
 > Task :app:lintVitalAnalyzeRelease
 > Task :app:lintVitalReportRelease
 > Task :app:lintVitalRelease
+> Task :app:minifyReleaseWithR8
 > Task :app:buildReleasePreBundle
 > Task :app:convertShrunkResourcesToBinaryRelease
 > Task :app:optimizeReleaseResources
@@ -125,13 +126,13 @@ w: file:///home/runner/work/rasayel/rasayel/android/app/src/main/java/io/github/
 > Task :app:produceReleaseBundleIdeListingFile
 > Task :app:createReleaseBundleListingFileRedirect
 > Task :app:bundleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797417922008.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797419059077.json
 
-BUILD SUCCESSFUL in 2m 39s
+BUILD SUCCESSFUL in 1m 53s
 100 actionable tasks: 100 executed
 total 1868
-drwxr-xr-x 3 runner runner    4096 Dec 16 10:47 .
-drwxr-xr-x 4 runner runner    4096 Dec 16 10:47 ..
--rw-r--r-- 1 runner runner 1894332 Dec 16 10:47 app-release-unsigned.apk
-drwxr-xr-x 4 runner runner    4096 Dec 16 10:47 baselineProfiles
--rw-r--r-- 1 runner runner     730 Dec 16 10:47 output-metadata.json
+drwxr-xr-x 3 runner runner    4096 Dec 16 11:06 .
+drwxr-xr-x 4 runner runner    4096 Dec 16 11:06 ..
+-rw-r--r-- 1 runner runner 1894332 Dec 16 11:06 app-release-unsigned.apk
+drwxr-xr-x 4 runner runner    4096 Dec 16 11:06 baselineProfiles
+-rw-r--r-- 1 runner runner     730 Dec 16 11:06 output-metadata.json
