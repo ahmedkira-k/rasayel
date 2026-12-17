@@ -3,7 +3,7 @@
    data-theme on <html> and keeps the choice in this browser's localStorage). */
 :root {
   color-scheme: light; --theme-switch: 1; /* the pages' script shows the switch only when it sees this */
-  --bg: #ffffff; --soft: #f6f2ea; --card: #ffffff; --ink: #0f1115; --text: #3d434f; --muted: #5b6270;
+  --bg: #fbf8f2; --soft: #f4efe4; --card: #ffffff; --ink: #0f1115; --text: #3d434f; --muted: #5b6270;
   --line: #e4e7ee; --green: #12735a; --green-ink: #ffffff; --mint: #e7f7ef; --mint-ink: #0e7a47;
   --gold: #8a6418; --blue: #2f5bff; --blue-soft: #eef2ff; --chip: #f1f3f7; --console: #0c0e12;
 }
@@ -15,7 +15,7 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 20px; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.9 'Readex Pro', system-ui, "Segoe UI", Tahoma, sans-serif; overflow-x: clip; }
+body { margin: 0; background: radial-gradient(1100px 620px at 88% -8%, color-mix(in srgb, var(--green) 11%, transparent), transparent 62%), radial-gradient(900px 560px at -6% 22%, color-mix(in srgb, var(--gold) 8%, transparent), transparent 60%), var(--bg); background-repeat: no-repeat; color: var(--ink); font: 17px/1.9 'Readex Pro', system-ui, "Segoe UI", Tahoma, sans-serif; overflow-x: clip; }
 a { color: var(--ink); text-decoration: none; }
 a:hover { color: var(--green); }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 6px; }
@@ -96,7 +96,7 @@ h2 { margin: 0 0 32px; font-size: clamp(34px, 4.6vw, 50px); line-height: 1.25; f
 .features li:hover { transform: translateY(-4px); box-shadow: 0 16px 34px rgba(15,17,21,.08); }
 .features b { display: block; color: var(--ink); font-size: 19px; margin-bottom: 2px; }
 
-.shots-band { background: var(--soft); border-block: 1px solid var(--line); margin-top: 88px; }
+.shots-band { margin-top: 56px; }
 .shots-band .sec { padding-block: 72px; }
 .shots-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
 .shots-head h2 { margin: 0; }
@@ -250,3 +250,9 @@ code { font-family: 'JetBrains Mono', monospace; font-size: 14px; background: va
   .num { font-size: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } .js .rv, .js .verse-wrap .verse, .js .verse-wrap .w, .js .papers span { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; } }
+
+/* Screenshot row moving on its own (motion.js adds .auto; it pauses on hover, touch, focus or the arrows). */
+.shots.auto { scroll-snap-type: none; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.shots.auto::-webkit-scrollbar { display: none; }
+.shots img { box-shadow: 0 18px 40px -22px rgba(15,17,21,.35); transition: transform .35s ease; }
+.shots figure:hover img { transform: translateY(-6px); }

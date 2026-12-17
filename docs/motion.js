@@ -1,6 +1,7 @@
 /* Rasayel site motion. Plain script, no libraries, nothing sent anywhere.
    - Story timeline: a progress line fills as you scroll, each stage "passes" (node turns
      green with a check), and a sticky CI-style panel shows the current year and stage.
+   - The screenshot row slides on its own in a loop (pauses on hover, touch, focus or the arrows).
    - Elements fade in as they enter the screen; the verse appears word by word; numbers count up.
    With prefers-reduced-motion content is shown at once and nothing animates;
    the line and the stage panel still follow the scroll position, without transitions. */
@@ -172,4 +173,47 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll);
   update();
+  /* Screenshot row: slides on its own in a loop, like a carousel.
+     Copies of the pictures follow the originals so the loop has no gap. */
+  var row = document.getElementById("shot-row");
+  if (row && !reduce) {
+    var figs = Array.prototype.slice.call(row.children);
+    var firstClone = null;
+    figs.forEach(function (f) {
+      var c = f.cloneNode(true);
+      c.setAttribute("aria-hidden", "true");
+      c.querySelector("img").alt = "";
+      if (!firstClone) firstClone = c;
+      row.appendChild(c);
+    });
+    row.classList.add("auto");
+    var rtl = getComputedStyle(row).direction === "rtl", dir = rtl ? -1 : 1;
+    var speed = 38, acc = 0, last = 0, holdUntil = 0, hover = false, onScreen = false;
+    function loopWidth() { return Math.abs(firstClone.offsetLeft - figs[0].offsetLeft); }
+    function hold(ms) { holdUntil = performance.now() + ms; }
+    function tick(t) {
+      var dt = last ? Math.min(64, t - last) : 0; last = t;
+      if (onScreen && !hover && t > holdUntil) {
+        acc += speed * dt / 1000;
+        var px = Math.floor(acc);
+        if (px) { acc -= px; row.scrollLeft += dir * px; }
+        var w = loopWidth();
+        if (w && Math.abs(row.scrollLeft) >= w) row.scrollLeft -= dir * w;
+      }
+      requestAnimationFrame(tick);
+    }
+    row.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") hover = true; });
+    row.addEventListener("pointerleave", function () { hover = false; });
+    row.addEventListener("pointerdown", function () { hold(4000); });
+    row.addEventListener("touchstart", function () { hold(4000); }, { passive: true });
+    row.addEventListener("wheel", function () { hold(3000); }, { passive: true });
+    row.addEventListener("focusin", function () { hold(6000); });
+    Array.prototype.forEach.call(document.querySelectorAll(".arrows button"), function (b) {
+      b.addEventListener("click", function () { hold(4000); });
+    });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; }).observe(row);
+    } else { onScreen = true; }
+    requestAnimationFrame(tick);
+  }
 })();
