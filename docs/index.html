@@ -13,7 +13,8 @@
 <meta name="theme-color" content="#12735a">
 <link rel="icon" href="favicon.png">
 <link rel="stylesheet" href="fonts.css?v=4">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
+<script>document.documentElement.classList.add("js");</script>
 <script>
 /* Theme: light unless this browser chose dark before. Kept only in localStorage, never sent. */
 (function () {
@@ -103,7 +104,9 @@
 <section class="wrap sec" id="story">
   <p class="eyebrow">الحكاية</p>
   <h2>من ورقة على المكتب، لإشعار على الموبايل</h2>
-  <div class="tl">
+  <div class="story-grid">
+  <div class="tl" id="tl">
+    <div class="tl-fill" aria-hidden="true"><span class="tl-head"></span></div>
     <div class="ev big gold">
       <div class="year">2024</div>
       <h3>رسايل بتعلق معانا</h3>
@@ -131,6 +134,15 @@
     <div class="ev"><div class="when">16 ديسمبر <span class="chip">v1.0.1</span></div><h3>أول تحديث</h3><p>إعدادات أحسن لأول تثبيت، والموقع ده بوضع فاتح وغامق.</p></div>
     <div class="ev"><div class="when">17 ديسمبر <span class="chip">v1.0.2</span></div><h3>الصلاحيات بقت أبسط</h3><p>الصلاحيات الناقصة بتظهر تحت زرار التشغيل على طول، بدل شاشة لوحدها.</p></div>
     <div class="ev next"><div class="when">الجاي <span class="chip" style="background:var(--blue-soft);color:var(--blue)">running</span></div><h3>Google Play</h3><p>في الـ closed testing دلوقتي، وبعدها ينزل للكل.</p></div>
+  </div>
+  <aside class="stage-panel" aria-hidden="true">
+    <div class="sp-card">
+      <div class="sp-top mono"><span class="sp-dot"></span><span id="sp-stage">stage 01/11</span><span id="sp-state">running</span></div>
+      <div class="sp-year" id="sp-year">2024</div>
+      <div class="sp-title" id="sp-title">رسايل بتعلق معانا</div>
+      <div class="sp-bar" id="sp-bar"></div>
+    </div>
+  </aside>
   </div>
 </section>
 
@@ -163,6 +175,7 @@
 
 <footer><div class="wrap"><span>رسايل · <a href="https://ahmedkira.dev">أحمد كيره (Ahmed Kira)</a></span><span><a href="privacy.html">سياسة الخصوصية</a> · <a href="https://github.com/ahmedkira-k/rasayel">GitHub</a></span></div></footer>
 
+<script src="motion.js?v=1" defer></script>
 <script>
 (function () {
   var root = document.documentElement, btn = document.getElementById("theme-btn");
