@@ -70,6 +70,24 @@ class UiTest {
         assertTrue(Env.waitUntil(3000) { Env.hasAlarm() })
     }
 
+    @Test fun tcU06_homeAsksForTheCardPermissionOnlyWhileItIsMissing() {
+        val row = "عشان الكارت يظهر على الشاشة"
+        text("الرسايل شغّالة").assertExists()
+        text(row).assertDoesNotExist() // notification mode: the card needs nothing
+        text("عشان الرسايل توصل في معادها").assertDoesNotExist() // tests run with exact alarms allowed
+        Env.overlay(false)
+        Env.store().update { it.display = "popup" }
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(row).fetchSemanticsNodes().isNotEmpty() }
+        text("اسمح").assertExists()
+        // allowed in system settings, then back to the app: the row goes away by itself
+        Env.overlay(true)
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(row).fetchSemanticsNodes().isEmpty() }
+        Env.overlay(false)
+    }
+
     @Test fun tcU03_removeVerseThenUndo() {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("شيل"))
         compose.onAllNodes(hasContentDescription("شيل")).onFirst().performClick()

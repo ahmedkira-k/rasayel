@@ -41,6 +41,10 @@ wait_boot() {
   done
   return 1
 }
+# What's on screen (accessibility tree). ui_hides needs the home title in the dump, so a failed dump can't pass it.
+ui_dump()  { adb shell uiautomator dump /sdcard/rasayel-ui.xml >/dev/null 2>&1; adb shell cat /sdcard/rasayel-ui.xml 2>/dev/null; }
+ui_shows() { for _ in $(seq 1 6); do ui_dump | grep -qF "$1" && return 0; sleep 2; done; return 1; }
+ui_hides() { local d; for _ in $(seq 1 6); do d=$(ui_dump); echo "$d" | grep -qF "لعلّها رسالة ليك" && ! echo "$d" | grep -qF "$1" && return 0; sleep 2; done; return 1; }
 crashes() { adb logcat -d -b crash | grep -c "$PKG" || true; }
 setup() {
   adb shell locksettings set-disabled true >/dev/null 2>&1
@@ -100,7 +104,21 @@ adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM deny
 sleep 2
 launch
 check "TC-E08 inexact alarm when exact alarms are refused" has_alarm
+
+# TC-E13: the home screen asks for what's missing under the on/off switch, and each row goes away
+# once it's allowed. A fresh install shows the card ("popup"), and adb leaves the overlay off.
+SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+if [ "${SDK:-0}" -ge 31 ]; then # older Android always allows exact alarms: no row to check
+  check "TC-E13a home asks for exact alarms when refused" ui_shows "عشان الرسايل توصل في معادها"
+fi
+check "TC-E13b home asks for the card's overlay permission" ui_shows "عشان الكارت يظهر على الشاشة"
 adb shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow
+adb shell input keyevent KEYCODE_HOME
+launch # back to the app: it checks the permissions again
+check "TC-E13c exact-alarm row gone once allowed" ui_hides "عشان الرسايل توصل في معادها"
+check "TC-E13d overlay row gone once allowed" ui_hides "عشان الكارت يظهر على الشاشة"
+adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW default
 
 # TC-E09: notifications permission taken away: the app opens and keeps scheduling, no crash
 adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS 2>/dev/null
