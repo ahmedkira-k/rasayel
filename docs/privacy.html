@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>سياسة الخصوصية: رسايل · Rasayel Privacy Policy</title>
 <meta name="description" content="Rasayel collects no personal data and sends nothing anywhere.">
-<meta name="theme-color" content="#0b4f3e">
+<meta name="theme-color" content="#12735a">
 <link rel="icon" href="favicon.png">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="fonts.css?v=4">
+<link rel="stylesheet" href="style.css?v=4">
 <script>
 /* Theme: light unless this browser chose dark before. Kept only in localStorage, never sent. */
 (function () {
@@ -121,7 +122,7 @@
     btn.setAttribute("aria-pressed", dark ? "true" : "false");
     btn.setAttribute("aria-label", dark ? "الوضع الفاتح (Light mode)" : "الوضع الغامق (Dark mode)");
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", dark ? "#131615" : "#0b4f3e");
+    if (meta) meta.setAttribute("content", dark ? "#131615" : "#12735a");
   }
   btn.addEventListener("click", function () {
     var dark = root.getAttribute("data-theme") !== "dark";
