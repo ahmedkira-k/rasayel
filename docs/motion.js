@@ -46,7 +46,17 @@
   var revealables = [];
   evs.forEach(function (ev) { ev.classList.add("rv"); revealables.push(ev); });
   Array.prototype.forEach.call(document.querySelectorAll(".month, .verse, .features li, .qgrid div, .info > div, .shots figure"), function (el) {
-    if (!el.classList.contains("verse")) el.classList.add("rv");
+    if (el.classList.contains("verse")) {
+      /* The verse hides behind a clip-path, which Chrome counts as zero visible area for
+         IntersectionObserver, so watch an unclipped wrapper instead. */
+      var wrap = document.createElement("div");
+      wrap.className = "verse-wrap";
+      el.parentNode.insertBefore(wrap, el);
+      wrap.appendChild(el);
+      el = wrap;
+    } else {
+      el.classList.add("rv");
+    }
     revealables.push(el);
   });
   /* Stagger cards in a row. */

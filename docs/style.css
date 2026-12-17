@@ -185,10 +185,10 @@ code { font-family: 'JetBrains Mono', monospace; font-size: 14px; background: va
 .js .ev.passed .when .chip { background: var(--mint); color: var(--mint-ink); }
 .js .ev.next.passed .when .chip { background: var(--blue-soft); color: var(--blue); }
 .year { font-variant-numeric: tabular-nums; }
-.js .verse .w { display: inline-block; opacity: 0; transform: translateY(10px); filter: blur(5px); transition: opacity .7s ease, transform .7s ease, filter .7s ease; transition-delay: calc(var(--i) * 160ms + 200ms); }
-.js .verse.in .w { opacity: 1; transform: none; filter: none; }
-.js .verse { clip-path: inset(0 0 0 100%); transition: clip-path 1.1s cubic-bezier(.6,0,.2,1); }
-.js .verse.in { clip-path: inset(0 0 0 0); }
+.js .verse-wrap .w { display: inline-block; opacity: 0; transform: translateY(10px); filter: blur(5px); transition: opacity .7s ease, transform .7s ease, filter .7s ease; transition-delay: calc(var(--i) * 160ms + 200ms); }
+.js .verse-wrap.in .w { opacity: 1; transform: none; filter: none; }
+.js .verse-wrap .verse { clip-path: inset(0 0 0 100%); transition: clip-path 1.1s cubic-bezier(.6,0,.2,1); }
+.js .verse-wrap.in .verse { clip-path: inset(0 0 0 0); }
 .papers span { --r: -4deg; transform: rotate(var(--r)); }
 .papers span:nth-child(2) { --r: 3deg; } .papers span:nth-child(3) { --r: -1deg; }
 .js .papers span { opacity: 0; transform: translateY(-70px) rotate(calc(var(--r) * 6)); }
@@ -249,4 +249,4 @@ code { font-family: 'JetBrains Mono', monospace; font-size: 14px; background: va
   .verse q { font-size: 25px; }
   .num { font-size: 44px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } .js .rv, .js .verse, .js .verse .w, .js .papers span { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } .js .rv, .js .verse-wrap .verse, .js .verse-wrap .w, .js .papers span { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; } }
