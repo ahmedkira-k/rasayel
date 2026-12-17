@@ -408,6 +408,7 @@ private fun HomeScreen(
     val exactOk = remember(tick) { Alarms.canExact(ctx) }
     val notifOk = remember(tick) { Notifier.enabled(ctx) }
     val overlayOk = remember(tick) { Popup.allowed(ctx) }
+    val overlay = rememberOverlayAsk(tick, overlayOk)
     val next = remember(tick) { Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire) }
     var hero by remember(ids) { mutableStateOf(st.lastVerse?.takeIf { it in ids } ?: ids.firstOrNull()) }
 
@@ -457,18 +458,24 @@ private fun HomeScreen(
                     Switch(on, { onToggle(it) })
                 }
             }
+            // What's still missing, right under the switch, so a new install never needs Settings.
+            // Each row goes away by itself once the permission is on (checked again on resume).
+            val askNotif = st.active && needsNotifications(st, overlayOk) && !notifOk
+            val askExact = !exactOk // Android 12+ only: older versions always allow exact alarms
+            val askOverlay = st.display == "popup" && !overlayOk
+            if (askNotif || askExact || askOverlay) item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (askNotif) NotificationsWarning()
+                    if (askExact) ExactWarning()
+                    if (askOverlay) PermissionRow("عشان الكارت يظهر على الشاشة", "اسمح بـ «الظهور فوق التطبيقات». من غيره هيوصلك إشعار.", overlay.ask)
+                }
+            }
             hero?.let { h ->
                 item {
                     HeroCard(q, h, if (st.active) next else null, onOpen = { go(Screen.View(h)) }, onShuffle = {
                         hero = ids.filter { it != h }.randomOrNull() ?: h
                     })
                 }
-            }
-            if (st.active && needsNotifications(st, overlayOk) && !notifOk) item {
-                NotificationsWarning()
-            }
-            if (st.settings.mode == "interval" && st.settings.intervalMinutes < 15 && !exactOk) item {
-                ExactWarning()
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)) {
@@ -818,11 +825,7 @@ private fun SettingsScreen(
     val exactOk = remember(tick) { Alarms.canExact(ctx) }
     val overlayOk = remember(tick) { Popup.allowed(ctx) }
     val notifOk = remember(tick) { Notifier.enabled(ctx) }
-    // Android 13+ blocks this permission for apps installed outside a store until the user
-    // allows "restricted settings" in App info. We can't do it for them, but we can walk them through it.
-    var overlayAsked by remember { mutableStateOf(false) }
-    var restrictedHelp by remember { mutableStateOf(false) }
-    LaunchedEffect(tick) { if (overlayAsked && !overlayOk && Build.VERSION.SDK_INT >= 33) restrictedHelp = true }
+    val overlay = rememberOverlayAsk(tick, overlayOk)
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
         Column(Modifier.statusBarsPadding()) { TopBar("الإعدادات", back) }
@@ -939,9 +942,7 @@ private fun SettingsScreen(
                 if (!exactOk) {
                     Spacer(Modifier.height(10.dp))
                     PermissionRow("المواعيد ممكن تتأخر شوية", "اسمح بـ «المنبّهات والتذكيرات» عشان توصل في معادها بالظبط (مهم للفترات القصيرة).") {
-                        if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
-                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")),
-                        )
+                        openExactAlarmSettings(ctx)
                     }
                 }
             }
@@ -963,11 +964,8 @@ private fun SettingsScreen(
                 if (st.display == "popup") {
                     Spacer(Modifier.height(10.dp))
                     if (!overlayOk) {
-                        PermissionRow("محتاج إذن «الظهور فوق التطبيقات»", "من غيره هيوصلك إشعار عادي.") {
-                            overlayAsked = true
-                            ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
-                        }
-                        if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = { restrictedHelp = true }) {
+                        PermissionRow("محتاج إذن «الظهور فوق التطبيقات»", "من غيره هيوصلك إشعار عادي.", overlay.ask)
+                        if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = overlay.help) {
                             Text("الإذن مش راضي يتفعّل؟")
                         }
                     } else {
@@ -1048,31 +1046,6 @@ private fun SettingsScreen(
         }
     }
 
-    if (restrictedHelp) {
-        AlertDialog(
-            onDismissRequest = { restrictedHelp = false; overlayAsked = false },
-            title = { Text("الموبايل قافل الإذن ده") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("أندرويد بيقفل الإذن ده لأي أبلكيشن متسطّب من برّه المتجر، ولازم تفتحه إنت مرة واحدة:")
-                    Text("1. دوس «افتح معلومات التطبيق» تحت")
-                    Text("2. دوس ⋮ (التلات نقط) فوق")
-                    Text("3. اختار «السماح بالإعدادات المقيدة» (Allow restricted settings) وأكّد")
-                    Text("4. ارجع هنا ودوس «اسمح» تاني")
-                    Muted("لو مش لاقي التلات نقط، افتح «اسمح» مرة الأول ولما يرفض ارجع جرّب تاني. ده مش هيظهر للي هينزّل الأبلكيشن من Google Play.")
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    restrictedHelp = false
-                    overlayAsked = true
-                    ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
-                }) { Text("افتح معلومات التطبيق") }
-            },
-            dismissButton = { TextButton(onClick = { restrictedHelp = false; overlayAsked = false }) { Text("بعدين") } },
-        )
-    }
-
     picking?.let { (initial, apply) ->
         val m = Schedule.hm(initial)
         val state = rememberTimePickerState(initialHour = m / 60, initialMinute = m % 60, is24Hour = false)
@@ -1134,9 +1107,77 @@ private fun NotificationsWarning() {
 @Composable
 private fun ExactWarning() {
     val ctx = LocalContext.current
-    PermissionRow("الرسايل ممكن تتأخر عن معادها", "أندرويد ممكن يأخّرها إلا لو سمحت بـ «المنبّهات والتذكيرات».") {
-        if (Build.VERSION.SDK_INT >= 31) ctx.startActivity(
-            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")),
+    PermissionRow("عشان الرسايل توصل في معادها", "اسمح بـ «المنبّهات والتذكيرات»، من غيره أندرويد ممكن يأخّرها.") {
+        openExactAlarmSettings(ctx)
+    }
+}
+
+/** A system settings page; if this phone doesn't have it, the app's own info page instead. */
+private fun openSystemPage(ctx: android.content.Context, intent: Intent) {
+    runCatching { ctx.startActivity(intent) }.onFailure {
+        runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) }
+    }
+}
+
+private fun openExactAlarmSettings(ctx: android.content.Context) {
+    if (Build.VERSION.SDK_INT >= 31) openSystemPage(ctx, Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")))
+}
+
+/** Installed by Google Play: Android never blocks the overlay permission as a "restricted setting" then. */
+private fun fromPlay(ctx: android.content.Context): Boolean = runCatching {
+    Build.VERSION.SDK_INT >= 30 &&
+        ctx.packageManager.getInstallSourceInfo(ctx.packageName).installingPackageName == "com.android.vending"
+}.getOrDefault(false)
+
+private class OverlayAsk(val ask: () -> Unit, val help: () -> Unit)
+
+/**
+ * «اسمح» for the overlay: Android has no Allow prompt for it, so this opens the app's own
+ * "display over other apps" page. Android 13+ blocks that permission for apps installed outside
+ * a store until the user allows "restricted settings" in App info. We can't do it for them, but
+ * when they come back without it we walk them through it.
+ */
+@Composable
+private fun rememberOverlayAsk(tick: Int, overlayOk: Boolean): OverlayAsk {
+    val ctx = LocalContext.current
+    var overlayAsked by remember { mutableStateOf(false) }
+    var restrictedHelp by remember { mutableStateOf(false) }
+    LaunchedEffect(tick, overlayOk) {
+        if (overlayOk) overlayAsked = false
+        else if (overlayAsked && Build.VERSION.SDK_INT >= 33 && !fromPlay(ctx)) restrictedHelp = true
+    }
+    if (restrictedHelp) {
+        AlertDialog(
+            onDismissRequest = { restrictedHelp = false; overlayAsked = false },
+            title = { Text("الموبايل قافل الإذن ده") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("أندرويد بيقفل الإذن ده لأي أبلكيشن متسطّب من برّه المتجر، ولازم تفتحه إنت مرة واحدة:")
+                    Text("1. دوس «افتح معلومات التطبيق» تحت")
+                    Text("2. دوس ⋮ (التلات نقط) فوق")
+                    Text("3. اختار «السماح بالإعدادات المقيدة» (Allow restricted settings) وأكّد")
+                    Text("4. ارجع هنا ودوس «اسمح» تاني")
+                    Muted("لو مش لاقي التلات نقط، افتح «اسمح» مرة الأول ولما يرفض ارجع جرّب تاني. ده مش هيظهر للي هينزّل الأبلكيشن من Google Play.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    restrictedHelp = false
+                    overlayAsked = true
+                    openSystemPage(ctx, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+                }) { Text("افتح معلومات التطبيق") }
+            },
+            dismissButton = { TextButton(onClick = { restrictedHelp = false; overlayAsked = false }) { Text("بعدين") } },
+        )
+    }
+
+    return remember {
+        OverlayAsk(
+            ask = {
+                overlayAsked = true
+                openSystemPage(ctx, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
+            },
+            help = { restrictedHelp = true },
         )
     }
 }

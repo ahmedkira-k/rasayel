@@ -191,8 +191,12 @@ version, run the `lockfiles` workflow on the branch. Use `./gradlew`, not a syst
   when it's missing or taken back.
 - **Permissions**: POST_NOTIFICATIONS (13+), RECEIVE_BOOT_COMPLETED, optional
   SCHEDULE_EXACT_ALARM and SYSTEM_ALERT_WINDOW (pop-up mode). Opening the app asks only for
-  notifications (Android's own prompt); the optional ones are asked for only from Settings
-  (Ahmed chose this over a permissions screen). Every permission change must be reflected in
+  notifications (Android's own prompt). The optional ones are asked for by small rows with
+  «اسمح» right under the on/off switch on Home (exact alarms when refused, the overlay when the
+  display is «كارت», notifications when they're off and needed), each gone once allowed and
+  checked again on resume, and in Settings as before. Ahmed chose this over a full permissions
+  screen: don't bring that back. No battery-optimisation request: Play restricts
+  `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, and exact alarms already fire in Doze. Every permission change must be reflected in
   `docs/privacy.html` and `store/PLAY_CONSOLE.md` (Play may ask to justify the overlay and exact
   alarm permissions).
 - Pop-up: shown only when the phone is unlocked and the overlay is allowed. Locked phone: retried,

@@ -103,9 +103,9 @@ No (مش بنستخدمه، ومفيش مكتبة إعلانات).
 
 لو المراجعة سألت، الردود جاهزة:
 
-> **SCHEDULE_EXACT_ALARM:** Optional. The user turns it on from the app's settings so a Quran verse reminder arrives at the exact time they chose (fixed daily times or short intervals). Without it the app books an inexact alarm with setAndAllowWhileIdle and keeps working.
+> **SCHEDULE_EXACT_ALARM:** Optional. The user turns it on themselves (the app's home screen shows a short row with an Allow button while it's off, and the settings have it too) so a Quran verse reminder arrives at the exact time they chose (fixed daily times or short intervals). Without it the app books an inexact alarm with setAndAllowWhileIdle and keeps working.
 
-> **SYSTEM_ALERT_WINDOW:** Optional. Used only for the user-chosen "pop-up" display mode: a small card with the verse that appears over the screen for a few seconds at the reminder time, then disappears. Pop-up is the default display for new installs; the app's settings explain it and open the system settings page, where the user allows it. Without it the verse comes as a normal notification. No ads, no other use.
+> **SYSTEM_ALERT_WINDOW:** Optional. Used only for the user-chosen "pop-up" display mode: a small card with the verse that appears over the screen for a few seconds at the reminder time, then disappears. Pop-up is the default display for new installs; while it's off, the home screen shows a short row explaining it (the settings have it too), and its Allow button opens the system settings page, where the user allows it. Without it the verse comes as a normal notification. No ads, no other use.
 
 > **RECEIVE_BOOT_COMPLETED:** Re-books the next reminder after the phone restarts. **POST_NOTIFICATIONS:** shows the verse.
 

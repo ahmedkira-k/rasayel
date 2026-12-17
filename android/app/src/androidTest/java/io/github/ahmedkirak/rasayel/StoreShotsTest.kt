@@ -65,6 +65,8 @@ class StoreShotsTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("storeShots") == "1")
         Env.sh("rm -rf $dir"); Env.sh("mkdir -p $dir")
         Env.sh("cmd uimode night no")
+        // no "allow" rows on the home screenshot
+        Env.sh("appops set ${Env.ctx.packageName} SCHEDULE_EXACT_ALARM allow")
         demoMode()
 
         // 1. home
