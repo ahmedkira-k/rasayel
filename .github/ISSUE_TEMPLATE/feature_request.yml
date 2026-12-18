@@ -1,0 +1,42 @@
+name: "اقترح فكرة — Feature request"
+description: "فكرة جديدة لرسايل — A new idea for Rasayel"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        بُص على [ROADMAP.md](https://github.com/ahmedkira-k/rasayel/blob/main/ROADMAP.md) الأول: يمكن الفكرة موجودة، أو متفق إننا مش هنعملها.
+        رسايل بيفضل **أوفلاين، من غير إعلانات ولا حسابات ولا tracking**، فمش هنضيف: صوت القارئ، حسابات أو مزامنة أونلاين، مواعيد الصلاة، أو إعلانات.
+
+        Check [ROADMAP.md](https://github.com/ahmedkira-k/rasayel/blob/main/ROADMAP.md) first: the idea may already be planned or ruled out.
+        Rasayel stays **offline, with no ads, accounts or tracking**, so these are out of scope: reciter audio, accounts or online sync, prayer times, ads.
+  - type: textarea
+    id: problem
+    attributes:
+      label: "إيه اللي ناقص أو مضايقك؟ — What problem would this solve?"
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: "الفكرة — Your idea"
+      description: "هتشتغل إزاي من ناحية اليوزر؟ — How would it work for the user?"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: "على أنهي جهاز؟ — Which platform?"
+      multiple: true
+      options:
+        - Android
+        - Windows
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: "تأكيد — Confirm"
+      options:
+        - label: "الفكرة شغالة من غير إنترنت ومن غير حسابات — It works offline, with no accounts"
+          required: true
+        - label: "لو فيها نص قرآني أو تفسير، هيتحمّل من مصدر موثوق مش مكتوب بالإيد — Any Quran text or tafsir would come from a verified source, not typed by hand"
+          required: true

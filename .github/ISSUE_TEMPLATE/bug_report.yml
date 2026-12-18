@@ -1,0 +1,58 @@
+name: "بلّغ عن مشكلة — Bug report"
+description: "حاجة مش شغالة زي ما المفروض — Something isn't working as it should"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        شكرًا إنك بتبلّغ. لو المشكلة في نص آية، اكتب الـ id بس (السورة ورقم الآية، زي `94:6`) ومتنسخش النص.
+        Thanks for reporting. If the problem is in a verse's text, give only its id (surah and ayah, e.g. `94:6`) rather than pasting the text.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: "الجهاز — Platform"
+      options:
+        - Android
+        - Windows
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "نسخة رسايل — Rasayel version"
+      description: "من الإعدادات أو صفحة «عن الأبلكيشن»، وقول لو من Google Play ولا preview — From Settings/About; say if it's from Google Play or the preview build"
+      placeholder: "1.0.1 (Google Play)"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: "الموبايل/الكمبيوتر ونسخة النظام — Device and OS version"
+      placeholder: "Samsung A52, Android 14 / Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: "إيه اللي حصل؟ — What happened?"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "كان المفروض يحصل إيه؟ — What did you expect?"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "إزاي المشكلة تتكرر؟ — Steps to reproduce"
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: textarea
+    id: extra
+    attributes:
+      label: "صور أو تفاصيل زيادة — Screenshots or extra details"
+      description: "إعدادات التوقيت، طريقة العرض (نوتفكيشن/كارت)، توفير البطارية… — Schedule settings, display mode, battery saver…"
