@@ -42,7 +42,7 @@ class ActionsAndWidgetTest {
 
     @Test fun tcN10_notificationHasTheTwoButtons() {
         Alarms.fireOne(ctx, store)
-        assertEquals(listOf("آية تانية", "اسكت ساعة"), Env.awaitVerseNotification()!!.notification.actions.map { it.title.toString() })
+        assertEquals(listOf("آية تانية", "ذكّرني بعد ساعة"), Env.awaitVerseNotification()!!.notification.actions.map { it.title.toString() })
     }
 
     @Test fun tcN11_anotherVerseReplacesThisOneAndTheScheduleStays() {
@@ -66,7 +66,7 @@ class ActionsAndWidgetTest {
     @Test fun tcN13_snoozeHidesTheVerseAndMovesTheAlarm() {
         Env.setState { it.settings = it.settings.copy(intervalMinutes = 5, quietEnabled = false) }
         Alarms.fireOne(ctx, store)
-        press("اسكت ساعة")
+        press("ذكّرني بعد ساعة")
         assertTrue(Env.waitUntil { Env.state().snoozeUntil != null })
         assertTrue(Env.waitUntil { Env.verseNotification() == null })
         val st = Env.state()
@@ -92,6 +92,110 @@ class ActionsAndWidgetTest {
         val st = Env.state()
         assertNull(st.pendingPopup)
         assertEquals(id, st.bag.first())
+    }
+
+    @Test fun tcN17_theSameVerseComesBackAfterTheHour() {
+        val id = Alarms.fireOne(ctx, store).lastVerse!!
+        Alarms.snooze(ctx, store)
+        Env.setState { it.snoozeUntil = Env.now().minusSeconds(5) } // the hour is over
+        ctx.sendBroadcast(Intent(ctx, AlarmReceiver::class.java))
+        assertTrue(Env.waitUntil { Env.state().snoozeUntil == null })
+        assertEquals(id, Env.state().lastVerse)
+        assertTrue(Env.waitUntil { title() == label(id) })
+    }
+
+    /** The two labels whole, not cut with "…", in a notification as narrow as a small phone's. */
+    @Test fun tcN18_buttonLabelsFitASmallPhone() {
+        Notifier.showVerse(ctx, "39:53")
+        val n = Env.awaitVerseNotification()!!.notification
+        val views = Notification.Builder.recoverBuilder(ctx, n).createBigContentView()
+        lateinit var v: View
+        Env.inst.runOnMainSync {
+            v = views.apply(ctx, FrameLayout(ctx))
+            layout(v, 300)
+        }
+        for (name in listOf("آية تانية", "ذكّرني بعد ساعة")) assertWhole(v, name)
+    }
+
+    private fun layout(v: View, dp: Int) {
+        val w = (dp * ctx.resources.displayMetrics.density).toInt()
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        v.layout(0, 0, w, v.measuredHeight)
+    }
+
+    private fun find(v: View, text: String): TextView? = when {
+        v is TextView && v.text.toString() == text -> v
+        v is android.view.ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it), text) }
+        else -> null
+    }
+
+    private fun assertWhole(root: View, text: String) {
+        val b = find(root, text)
+        assertNotNull("no «$text»", b)
+        val l = b!!.layout
+        assertEquals("«$text» is on ${l.lineCount} lines", 1, l.lineCount)
+        assertEquals("«$text» is cut", 0, l.getEllipsisCount(0))
+        assertTrue("«$text» is wider than its button", l.getLineWidth(0) <= b.width - b.paddingLeft - b.paddingRight + 1)
+    }
+
+    // ---------------------------------------------------------------- the card's buttons
+
+    private fun onMain(what: () -> Unit) = Env.inst.runOnMainSync(what)
+
+    private fun card(id: String): View {
+        assertTrue(Popup.show(ctx, id, "light", 20))
+        lateinit var v: View
+        assertTrue(Env.waitUntil(5000) { var ok = false; onMain { Popup.current?.let { v = it; ok = it.width > 0 } }; ok })
+        return v
+    }
+
+    private fun noCard() = Env.waitUntil(5000) { var gone = false; onMain { gone = Popup.current == null }; gone }
+
+    @Test fun tcC01_anotherVerseOnTheCard() {
+        val id = store.catalog.verses.first().id
+        Env.setState { it.display = "popup"; it.lastVerse = id; it.popupSeconds = 2 }
+        val old = card(id)
+        onMain { find(old, "آية تانية")!!.performClick() }
+        assertTrue(Env.waitUntil { Env.state().lastVerse != id })
+        assertTrue("the next card", Env.waitUntil(5000) { var new = false; onMain { new = Popup.current.let { it != null && it !== old } }; new })
+        assertNull(Env.verseNotification())
+        assertNull(Env.state().lastFire)
+        Env.waitPopupGone()
+    }
+
+    @Test fun tcC02_remindMeInAnHourOnTheCard() {
+        val v = card(store.catalog.verses.first().id)
+        onMain { find(v, "ذكّرني بعد ساعة")!!.performClick() }
+        assertTrue(Env.waitUntil { Env.state().snoozeUntil != null })
+        assertTrue("the card should go", noCard())
+    }
+
+    @Test fun tcC03_heartOnTheCardMarksTheVerseAndTheCardStays() {
+        val id = store.catalog.verses.first().id
+        val v = card(id)
+        val found = ArrayList<View>()
+        onMain { v.findViewsWithText(found, "دي لمستني", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION); found.single().performClick() }
+        assertTrue(Env.waitUntil { Env.state().loved == listOf(id) })
+        onMain { assertTrue(found.single().isSelected); assertTrue(Popup.current === v); found.single().performClick() }
+        assertTrue(Env.waitUntil { Env.state().loved.isEmpty() })
+        onMain { find(v, "ذكّرني بعد ساعة")!!.performClick() } // closes it
+        assertTrue(noCard())
+    }
+
+    @Test fun tcC04_theCardFitsASmallPhoneWithEveryVerse() {
+        for (e in store.catalog.verses) {
+            val v = card(e.id)
+            onMain {
+                layout(v, 320)
+                assertWhole(v, "آية تانية"); assertWhole(v, "ذكّرني بعد ساعة")
+                val verse = find(v, Quran.get(ctx).text(VerseRef.parse(e.id)))!!
+                assertEquals("${e.id} is cut", 0, verse.layout.getEllipsisCount(verse.layout.lineCount - 1))
+                val dp = v.measuredHeight / ctx.resources.displayMetrics.density
+                assertTrue("${e.id}: card is $dp dp tall", dp < 330)
+            }
+        }
+        onMain { find(Popup.current!!, "ذكّرني بعد ساعة")!!.performClick() }
+        assertTrue(noCard())
     }
 
     @Test fun tcN16_snoozeWhileMessagesAreOffDoesNothing() {

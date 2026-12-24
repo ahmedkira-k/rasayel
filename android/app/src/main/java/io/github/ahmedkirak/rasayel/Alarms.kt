@@ -142,40 +142,52 @@ object Alarms {
                 retry -> "$prefix${res!!.line}، هحاول تاني لحد %02d:%02d · $vid".format(until.hour, until.minute)
                 else -> "$prefix${res!!.line} · $vid"
             })
-            if (setLastFire) st.lastFire = now
+            if (setLastFire) {
+                st.lastFire = now
+                st.snoozeUntil = null // its message is this one
+            }
         }
         VerseWidget.refresh(ctx)
         return after
     }
 
     /**
-     * «آية تانية» on the notification: the next verse takes this one's place, as a notification
-     * whatever the display setting (that's where the user is looking). The schedule doesn't move.
+     * «آية تانية»: the next verse takes this one's place, where the user pressed it: on the
+     * notification, or on the card ([card]). The schedule doesn't move.
      */
-    fun another(ctx: Context, store: Store) {
+    fun another(ctx: Context, store: Store, card: Boolean = false) {
         var id: String? = null
-        store.update { st ->
+        val after = store.update { st ->
             id = store.pickNext(st)
             log(st, id?.let { "آية تانية · $it" } ?: "مفيش آيات شغالة")
         }
-        id?.let { Notifier.showVerse(ctx, it, quiet = true) } ?: Notifier.cancelVerse(ctx)
+        val vid = id
+        when {
+            vid == null -> Notifier.cancelVerse(ctx)
+            card && Popup.show(ctx, vid, after.theme, after.popupSeconds) -> Unit
+            else -> Notifier.showVerse(ctx, vid, quiet = true)
+        }
         VerseWidget.refresh(ctx)
     }
 
-    /** «اسكت ساعة»: nothing for an hour, then the schedule carries on. Returns when it ends, null if messages are off. */
+    /**
+     * «ذكّرني بعد ساعة»: nothing for an hour, then this verse again, and the schedule carries on.
+     * Returns when it comes back, null if messages are off.
+     */
     fun snooze(ctx: Context, store: Store): LocalDateTime? {
         Notifier.cancelVerse(ctx)
         val until = Snooze.until(LocalDateTime.now())
         val st = store.update { st ->
             if (!st.active) return@update
             st.snoozeUntil = until
-            st.pendingPopup?.let { st.bag.add(0, it) } // a card still waiting for an unlock: keep its verse for later
+            // a card still waiting for an unlock is the last verse too: once is enough
+            listOfNotNull(st.pendingPopup, st.lastVerse).distinct().forEach { if (st.bag.firstOrNull() != it) st.bag.add(0, it) }
             st.pendingPopup = null
             st.pendingUntil = null
-            log(st, "ساكتة لحد %02d:%02d".format(until.hour, until.minute))
+            log(st, "متأجّلة لحد %02d:%02d".format(until.hour, until.minute))
         }
-        scheduleNextSafely(ctx, st)
-        return if (st.active) until else null
+        val next = scheduleNextSafely(ctx, st)
+        return if (st.active) next ?: until else null
     }
 
     /**
@@ -257,6 +269,12 @@ object Notifier {
         ),
     ).build()
 
+    /** A short word that the button worked, and when the verse comes back. Any thread. */
+    fun sayBackAt(ctx: Context, at: LocalDateTime) {
+        val msg = ctx.getString(R.string.snoozed_until, fmt12("%02d:%02d".format(at.hour, at.minute)))
+        Handler(Looper.getMainLooper()).post { Toast.makeText(ctx.applicationContext, msg, Toast.LENGTH_LONG).show() }
+    }
+
     fun cancelVerse(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).cancel(1)
 
     /** [quiet]: replaces the verse on show without a sound (the user just asked for it). */
@@ -310,10 +328,7 @@ class VerseActionReceiver : BroadcastReceiver() {
             try {
                 val store = Store(ctx)
                 if (action == ANOTHER) Alarms.another(ctx, store)
-                else Alarms.snooze(ctx, store)?.let { until ->
-                    val msg = ctx.getString(R.string.snoozed_until, fmt12("%02d:%02d".format(until.hour, until.minute)))
-                    Handler(Looper.getMainLooper()).post { Toast.makeText(ctx.applicationContext, msg, Toast.LENGTH_LONG).show() }
-                }
+                else Alarms.snooze(ctx, store)?.let { Notifier.sayBackAt(ctx, it) }
             } catch (t: Throwable) {
                 Log.e("Rasayel", "notification button failed", t)
             } finally {
@@ -336,7 +351,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     Alarms.scheduleNextSafely(ctx, null) // a stale alarm after switching off: cancels it
                     return@Thread
                 }
-                if (Snooze.active(LocalDateTime.now(), st0.snoozeUntil)) { // an alarm booked before «اسكت ساعة»
+                if (Snooze.active(LocalDateTime.now(), st0.snoozeUntil)) { // an alarm booked before «ذكّرني بعد ساعة»
                     Alarms.scheduleNextSafely(ctx, null)
                     return@Thread
                 }

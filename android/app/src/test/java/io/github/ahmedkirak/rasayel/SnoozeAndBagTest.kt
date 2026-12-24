@@ -12,7 +12,7 @@ import org.junit.Test
 import java.time.LocalDateTime
 import kotlin.random.Random
 
-/** «اسكت ساعة» and «دي لمستني»: the pure rules (Android only, so not in the shared vectors). */
+/** «ذكّرني بعد ساعة» and «دي لمستني»: the pure rules (Android only, so not in the shared vectors). */
 class SnoozeAndBagTest {
     private fun t(s: String) = LocalDateTime.parse("2026-12-25T$s")
     private val every5 = ScheduleSettings(intervalMinutes = 5, quietEnabled = false)
@@ -30,18 +30,19 @@ class SnoozeAndBagTest {
     @Test fun clockMovedBackEndsTheSnooze() =
         assertFalse(Snooze.active(t("07:00:00"), Snooze.until(t("10:20:00"))))
 
-    @Test fun intervalMessagesResumeWhenTheSnoozeEnds() =
-        assertEquals(t("11:20:00"), Snooze.nextFire(t("10:20:30"), every5, t("10:17:00"), t("11:20:00")))
-
-    @Test fun aMessageLaterThanTheSnoozeKeepsItsTime() {
-        val s = every5.copy(intervalMinutes = 180)
-        assertEquals(t("13:00:00"), Snooze.nextFire(t("10:20:00"), s, t("10:00:00"), t("11:20:00")))
+    /** The button says "in an hour", so a verse comes then in every mode, however long the interval. */
+    @Test fun aMessageComesWhenTheHourIsOverInEveryMode() {
+        val until = t("11:20:00")
+        for (s in listOf(every5, every5.copy(intervalMinutes = 360), ScheduleSettings(mode = "fixed", fixedTimes = listOf("11:00", "15:00")),
+            ScheduleSettings(mode = "random"))) for (last in listOf(null, t("10:17:00")))
+            assertEquals("$s", until, Snooze.nextFire(t("10:20:30"), s, last, until))
     }
 
-    @Test fun fixedTimesInsideTheSnoozeAreSkippedTheOneAtItsEndIsNot() {
-        val s = ScheduleSettings(mode = "fixed", fixedTimes = listOf("11:00", "11:20", "15:00"))
-        assertEquals(t("11:20:00"), Snooze.nextFire(t("10:20:00"), s, null, t("11:20:00")))
-        assertEquals(t("15:00:00"), Snooze.nextFire(t("10:30:00"), s, null, t("11:30:00")))
+    @Test fun aLateAlarmOrARebootDoesNotLoseIt() {
+        for (s in listOf(every5.copy(intervalMinutes = 360), ScheduleSettings(mode = "fixed", fixedTimes = listOf("23:00")))) {
+            assertEquals(t("11:21:00"), Snooze.nextFire(t("11:20:10"), s, t("10:17:00"), t("11:20:00")))
+            assertEquals(t("15:01:00"), Snooze.nextFire(t("15:00:00"), s, t("10:17:00"), t("11:20:00")))
+        }
     }
 
     @Test fun quietHoursStillCountAfterTheSnooze() {
@@ -49,8 +50,8 @@ class SnoozeAndBagTest {
         assertEquals(LocalDateTime.parse("2026-12-26T07:00"), Snooze.nextFire(t("22:30:00"), s, t("22:28:00"), t("23:30:00")))
     }
 
-    @Test fun noSnoozeIsThePlainSchedule() {
-        for (u in listOf(null, t("09:00:00")))
+    @Test fun noSnoozeOrAClockMovedBackIsThePlainSchedule() {
+        for (u in listOf(null, t("13:00:00")))
             assertEquals(Schedule.nextFire(t("10:20:00"), every5, t("10:17:00")), Snooze.nextFire(t("10:20:00"), every5, t("10:17:00"), u))
     }
 

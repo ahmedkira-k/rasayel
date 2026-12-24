@@ -244,8 +244,9 @@ object PopupRetry {
 }
 
 /**
- * Android only: «اسكت ساعة» on the verse notification. No message goes out until the hour is
- * over; then the schedule carries on as it was (same times, same quiet hours).
+ * Android only: «ذكّرني بعد ساعة» on a verse. No message goes out for an hour, then one does,
+ * whatever the schedule (that's what the button promises), and the schedule carries on from there.
+ * The end time stays saved until that message goes out, so a late alarm or a reboot can't lose it.
  */
 object Snooze {
     const val MINUTES = 60L
@@ -257,9 +258,13 @@ object Snooze {
     fun active(now: LocalDateTime, until: LocalDateTime?): Boolean =
         until != null && now.isBefore(until) && !until.isAfter(now.plusMinutes(MINUTES))
 
-    /** [Schedule.nextFire], but not before the snooze ends. A slot right at its end still counts. */
-    fun nextFire(now: LocalDateTime, s: ScheduleSettings, lastFire: LocalDateTime?, until: LocalDateTime?): LocalDateTime =
-        Schedule.nextFire(if (active(now, until)) maxOf(now, until!!.minusMinutes(1)) else now, s, lastFire)
+    /** [Schedule.nextFire], or the end of the snooze (out of quiet hours) while its message is still to come. */
+    fun nextFire(now: LocalDateTime, s: ScheduleSettings, lastFire: LocalDateTime?, until: LocalDateTime?): LocalDateTime {
+        if (until == null || until.isAfter(now.plusMinutes(MINUTES))) return Schedule.nextFire(now, s, lastFire)
+        val from = maxOf(now, until.minusMinutes(1)) // passed without a message: in a minute, like any missed one
+        if (s.mode != "interval") return from.withSecond(0).withNano(0).plusMinutes(1) // quiet hours are for intervals only
+        return Schedule.nextFire(from, s.copy(intervalMinutes = 1), from)
+    }
 }
 
 // ---------------------------------------------------------------- shuffle bag

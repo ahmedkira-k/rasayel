@@ -120,7 +120,7 @@ data class AppState(
     var textVersion: Int = QuranText.TEXT_VERSION, // word numbering of saved ids (see QuranText)
     var announcedCatalogVersion: Int = 0,  // last catalog whose new verses got a notification
     val loved: MutableList<String> = mutableListOf(), // «دي لمستني»: shown more often (see Bag)
-    var snoozeUntil: LocalDateTime? = null, // «اسكت ساعة»: no messages before this (see Snooze)
+    var snoozeUntil: LocalDateTime? = null, // «ذكّرني بعد ساعة»: no messages before this (see Snooze)
 ) {
     companion object {
         /**
@@ -286,17 +286,29 @@ class Store(private val ctx: Context) {
             st.pendingPopup = disk.pendingPopup
             st.pendingUntil = disk.pendingUntil
             st.announcedCatalogVersion = disk.announcedCatalogVersion
-            st.snoozeUntil = disk.snoozeUntil // set from the notification; the screen ends it with its own update
+            st.snoozeUntil = disk.snoozeUntil // set from a message's button; the screen ends it with its own update
+            st.loved.clear(); st.loved.addAll(disk.loved) // the card has a heart too: changed only by setLoved
             disk.user.seenCatalogVersion = st.user.seenCatalogVersion
             disk.user.disabledDefaults.apply { clear(); addAll(st.user.disabledDefaults) }
             disk.user.custom.apply { clear(); addAll(st.user.custom) }
-            disk.loved.apply { clear(); addAll(st.loved) }
             disk.settings = st.settings
             disk.display = st.display
             disk.theme = st.theme
             disk.popupFallback = st.popupFallback
             disk.popupSeconds = st.popupSeconds
             disk.active = st.active
+        }
+    }
+
+    /** «دي لمستني» on or off, from the screen or the card. The round already running follows right away. */
+    fun setLoved(id: String, on: Boolean): AppState = update { st ->
+        if (on == (id in st.loved)) return@update
+        if (on) {
+            st.loved.add(id)
+            Bag.love(st.bag, id, st.lastVerse)
+        } else {
+            st.loved.remove(id)
+            Bag.unlove(st.bag, id)
         }
     }
 

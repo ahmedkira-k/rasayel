@@ -123,7 +123,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.ahmedkirak.rasayel.core.Bag
 import io.github.ahmedkirak.rasayel.core.Catalog
 import io.github.ahmedkirak.rasayel.core.Merge
 import io.github.ahmedkirak.rasayel.core.QuranText
@@ -257,9 +256,10 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
     LaunchedEffect(resumeTick) {
         while (true) { // also refresh every few seconds while the app is open
             val disk = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.load() }
-            if (disk.lastFire != st.lastFire || disk.log != st.log) {
+            if (disk.lastFire != st.lastFire || disk.log != st.log || disk.loved != st.loved) {
                 st.lastFire = disk.lastFire
                 st.snoozeUntil = disk.snoozeUntil // a snooze always writes a log line
+                st.loved.clear(); st.loved.addAll(disk.loved) // the card's heart
                 st.log.clear(); st.log.addAll(disk.log)
                 rev++
             }
@@ -276,12 +276,10 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
         rev++
     }
 
-    /** «دي لمستني»: the mark is the screen's, the bag is the alarm's, so the bag changes on disk. */
     fun toggleLoved(id: String) {
-        val on = id !in st.loved
-        if (on) st.loved.add(id) else st.loved.remove(id)
-        commit()
-        store.update { if (on) Bag.love(it.bag, id, it.lastVerse) else Bag.unlove(it.bag, id) }
+        val d = store.setLoved(id, id !in st.loved)
+        st.loved.clear(); st.loved.addAll(d.loved)
+        rev++
     }
 
     val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { rev++ }
@@ -488,13 +486,12 @@ private fun HomeScreen(
                 }
             }
             if (st.active && Snooze.active(LocalDateTime.now(), st.snoozeUntil)) item {
-                val until = st.snoozeUntil!!
                 Row(
                     Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant)
                         .padding(start = 14.dp, end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("ساكتة لحد ${fmt12("%02d:%02d".format(until.hour, until.minute))}", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text("الرسايل متأجّلة، وهترجع ${fmtWhen(next)}", fontSize = 14.sp, modifier = Modifier.weight(1f))
                     TextButton(onClick = onEndSnooze) { Text("شغّلها دلوقتي") }
                 }
             }
