@@ -8,6 +8,7 @@
 - **مفيش مكتبات native**، فشرط الـ 16 KB page size مش بيأثر.
 - **ملف الرفع (من الموبايل):** في GitHub افتح Actions ← release ← Run workflow، سيب الفرع main واكتب `1.0.1` ودوس Run. لما يخلص أخضر (حوالي 10 دقايق) هتلاقي في Releases ← `v1.0.1` الملف `rasayel-v1.0.1.aab` موقّع، وده اللي بيترفع على Play. **متستخدمش `v1.0.0`:** اتوقّع بالمفتاح القديم قبل ما يتغيّر. الـ workflow بيعمل الـ tag والـ Release لوحده.
 - **كل رفعة بعد كده رقم أكبر:** `1.0.1` ثم `1.0.2`… والـ versionCode بيزيد لوحده (دقايق من 2025)، فمفيش حاجة تتظبط بإيدك.
+- **الجديد في كل نسخة** وكلام «What's new» الجاهز في [`CHANGELOG.md`](../CHANGELOG.md). فوق خالص فيه رقم النسخة اللي على Play: **غيّره بعد كل رفعة**.
 - **مفيش AD_ID ولا INTERNET** في الـ manifest، فإجابات الإعلانات والبيانات كلها «لأ».
 
 ## 1) إنشاء الأبلكيشن (Create app)
@@ -105,7 +106,7 @@ No (مش بنستخدمه، ومفيش مكتبة إعلانات).
 
 > **SCHEDULE_EXACT_ALARM:** Optional. The user turns it on themselves (the app's home screen shows a short row with an Allow button while it's off, and the settings have it too) so a Quran verse reminder arrives at the exact time they chose (fixed daily times or short intervals). Without it the app books an inexact alarm with setAndAllowWhileIdle and keeps working.
 
-> **SYSTEM_ALERT_WINDOW:** Optional. Used only for the user-chosen "pop-up" display mode: a small card with the verse that appears over the screen for a few seconds at the reminder time, then disappears. Pop-up is the default display for new installs; while it's off, the home screen shows a short row explaining it (the settings have it too), and its Allow button opens the system settings page, where the user allows it. Without it the verse comes as a normal notification. No ads, no other use.
+> **SYSTEM_ALERT_WINDOW:** Optional. Used only for the user-chosen "pop-up" display mode: a small card with the verse and its buttons (another verse, remind me in an hour, mark as favorite) that appears over the screen for a few seconds at the reminder time, then disappears. Pop-up is the default display for new installs; while it's off, the home screen shows a short row explaining it (the settings have it too), and its Allow button opens the system settings page, where the user allows it. Without it the verse comes as a normal notification. No ads, no other use.
 
 > **RECEIVE_BOOT_COMPLETED:** Re-books the next reminder after the phone restarts. **POST_NOTIFICATIONS:** shows the verse.
 

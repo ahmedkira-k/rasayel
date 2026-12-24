@@ -5,4 +5,10 @@
     <string name="channel_news">آيات جديدة</string>
     <string name="new_verses_title">اتضافت %1$d آيات جديدة وشغالة</string>
     <string name="new_verses_body">لو مش عايز أي واحدة منهم، ادخل شيلها.</string>
+    <string name="action_another">آية تانية</string>
+    <string name="action_snooze">ذكّرني بعد ساعة</string>
+    <string name="snoozed_until">هفكّرك الساعة %1$s</string>
+    <string name="widget_name">آية رسايل</string>
+    <string name="widget_desc">آية ظاهرة قدامك، بتتغيّر مع كل رسالة</string>
+    <string name="action_love">دي لمستني</string>
 </resources>

@@ -43,6 +43,8 @@ page and the Play Data safety answers promise it.
 | `android/.../Data.kt` | Quran text loading, `state.json` store, shuffle bag |
 | `android/.../MainActivity.kt` | All Compose UI (RTL forced) |
 | `android/.../Popup.kt` | Overlay pop-up (SYSTEM_ALERT_WINDOW) |
+| `android/.../VerseWidget.kt` | Home screen widget (RemoteViews; the verse is drawn to a bitmap because launchers ignore app fonts). Picker image: `tools/make_widget_preview.py` |
+| `CHANGELOG.md` | What's new per version, and **which version is on Google Play now** (top of the file). Add user-visible changes under «الجاية» in the same PR; move the mark after each Play upload |
 | `android/.../ShareCard.kt`, `ShareArt.kt` | "Share verse as image": styles are drawn in code (Canvas), no image assets |
 | `android/app/src/test` | JVM unit tests (read `data/*_tests.json`) |
 | `android/app/src/androidTest` | On-device tests (emulator in CI, Firebase Test Lab) |
@@ -202,6 +204,15 @@ version, run the `lockfiles` workflow on the branch. Use `./gradlew`, not a syst
 - Pop-up: shown only when the phone is unlocked and the overlay is allowed. Locked phone: retried,
   then a notification or nothing, per the user's "if the phone is locked" setting. No overlay
   permission (or the pop-up failed): always a notification.
+- **Message buttons** (`VerseActionReceiver` on the notification, `Popup` on the card): «آية تانية»
+  replaces the verse where it was pressed and never moves the schedule; «ذكّرني بعد ساعة» sets
+  `snoozeUntil`, and the same verse comes back when it's over, whatever the schedule mode. Work out
+  the next message with `Snooze.nextFire`, not `Schedule.nextFire`, wherever a snooze matters
+  (booking, what the UI shows).
+- **«دي لمستني»** (`loved` in `state.json`): changed only with `Store.setLoved`, from the screens or
+  the card's heart. `Bag.fill` puts a loved verse `Bag.LOVED_TIMES` times in each round. `Snooze` and
+  `Bag` are Android only, like `PopupRetry`, and tested in `SnoozeAndBagTest`; Windows has neither yet.
+- **Widget**: call `VerseWidget.refresh` after anything that changes the last verse or the list.
 - **Defaults**: a new install gets `AppState.newInstall` (every 5 min, pop-up, no quiet hours,
   nothing while locked, system theme). The field defaults in `AppState` /
   `ScheduleSettings` mean "key missing in an older file" and stay as they were; the Python core's

@@ -11,9 +11,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.app.Notification
+import android.graphics.drawable.Icon
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import io.github.ahmedkirak.rasayel.core.Merge
 import io.github.ahmedkirak.rasayel.core.PopupRetry
 import io.github.ahmedkirak.rasayel.core.Schedule
+import io.github.ahmedkirak.rasayel.core.Snooze
 import io.github.ahmedkirak.rasayel.core.VerseRef
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -39,7 +44,7 @@ object Alarms {
             return null
         }
         val now = LocalDateTime.now()
-        val next = Schedule.nextFire(now, st.settings, st.lastFire)
+        val next = Snooze.nextFire(now, st.settings, st.lastFire, st.snoozeUntil)
         val until = st.pendingUntil
         val at = if (st.pendingPopup != null && until != null) minOf(next, PopupRetry.nextCheck(now, until)) else next
         book(ctx, at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
@@ -125,7 +130,7 @@ object Alarms {
         val until = PopupRetry.until(now, picked.settings, nextRegular)
         val retry = res?.locked == true && PopupRetry.worthIt(now, until)
         if (res?.locked == true && !retry) res = fallback(ctx, picked, id!!, res!!.line, locked = true)
-        return store.update { st ->
+        val after = store.update { st ->
             val vid = id
             if (vid != null && res!!.requeue) st.bag.add(0, vid)
             if (retry) {
@@ -137,8 +142,52 @@ object Alarms {
                 retry -> "$prefix${res!!.line}، هحاول تاني لحد %02d:%02d · $vid".format(until.hour, until.minute)
                 else -> "$prefix${res!!.line} · $vid"
             })
-            if (setLastFire) st.lastFire = now
+            if (setLastFire) {
+                st.lastFire = now
+                st.snoozeUntil = null // its message is this one
+            }
         }
+        VerseWidget.refresh(ctx)
+        return after
+    }
+
+    /**
+     * «آية تانية»: the next verse takes this one's place, where the user pressed it: on the
+     * notification, or on the card ([card]). The schedule doesn't move.
+     */
+    fun another(ctx: Context, store: Store, card: Boolean = false) {
+        var id: String? = null
+        val after = store.update { st ->
+            id = store.pickNext(st)
+            log(st, id?.let { "آية تانية · $it" } ?: "مفيش آيات شغالة")
+        }
+        val vid = id
+        when {
+            vid == null -> Notifier.cancelVerse(ctx)
+            card && Popup.show(ctx, vid, after.theme, after.popupSeconds) -> Unit
+            else -> Notifier.showVerse(ctx, vid, quiet = true)
+        }
+        VerseWidget.refresh(ctx)
+    }
+
+    /**
+     * «ذكّرني بعد ساعة»: nothing for an hour, then this verse again, and the schedule carries on.
+     * Returns when it comes back, null if messages are off.
+     */
+    fun snooze(ctx: Context, store: Store): LocalDateTime? {
+        Notifier.cancelVerse(ctx)
+        val until = Snooze.until(LocalDateTime.now())
+        val st = store.update { st ->
+            if (!st.active) return@update
+            st.snoozeUntil = until
+            // a card still waiting for an unlock is the last verse too: once is enough
+            listOfNotNull(st.pendingPopup, st.lastVerse).distinct().forEach { if (st.bag.firstOrNull() != it) st.bag.add(0, it) }
+            st.pendingPopup = null
+            st.pendingUntil = null
+            log(st, "متأجّلة لحد %02d:%02d".format(until.hour, until.minute))
+        }
+        val next = scheduleNextSafely(ctx, st)
+        return if (st.active) next ?: until else null
     }
 
     /**
@@ -212,7 +261,24 @@ object Notifier {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    fun showVerse(ctx: Context, id: String) {
+    private fun action(ctx: Context, req: Int, action: String, title: Int) = Notification.Action.Builder(
+        Icon.createWithResource(ctx, R.drawable.ic_notification), ctx.getString(title),
+        PendingIntent.getBroadcast(
+            ctx, req, Intent(ctx, VerseActionReceiver::class.java).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        ),
+    ).build()
+
+    /** A short word that the button worked, and when the verse comes back. Any thread. */
+    fun sayBackAt(ctx: Context, at: LocalDateTime) {
+        val msg = ctx.getString(R.string.snoozed_until, fmt12("%02d:%02d".format(at.hour, at.minute)))
+        Handler(Looper.getMainLooper()).post { Toast.makeText(ctx.applicationContext, msg, Toast.LENGTH_LONG).show() }
+    }
+
+    fun cancelVerse(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).cancel(1)
+
+    /** [quiet]: replaces the verse on show without a sound (the user just asked for it). */
+    fun showVerse(ctx: Context, id: String, quiet: Boolean = false) {
         if (!allowed(ctx)) return
         ensureChannels(ctx)
         val q = Quran.get(ctx)
@@ -224,6 +290,9 @@ object Notifier {
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(openApp(ctx, 10) { putExtra(EXTRA_VERSE, id) })
+            .addAction(action(ctx, 20, VerseActionReceiver.ANOTHER, R.string.action_another))
+            .addAction(action(ctx, 21, VerseActionReceiver.SNOOZE, R.string.action_snooze))
+            .setOnlyAlertOnce(quiet)
             .setAutoCancel(true)
             .build()
         ctx.getSystemService(NotificationManager::class.java).notify(1, n)
@@ -244,6 +313,31 @@ object Notifier {
     }
 }
 
+/** The two buttons on the verse notification. They work without opening the app. */
+class VerseActionReceiver : BroadcastReceiver() {
+    companion object {
+        const val ANOTHER = "app.rasayel.action.ANOTHER"
+        const val SNOOZE = "app.rasayel.action.SNOOZE"
+    }
+
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val action = intent.action
+        if (action != ANOTHER && action != SNOOZE) return
+        val res = goAsync()
+        Thread {
+            try {
+                val store = Store(ctx)
+                if (action == ANOTHER) Alarms.another(ctx, store)
+                else Alarms.snooze(ctx, store)?.let { Notifier.sayBackAt(ctx, it) }
+            } catch (t: Throwable) {
+                Log.e("Rasayel", "notification button failed", t)
+            } finally {
+                res.finish()
+            }
+        }.start()
+    }
+}
+
 /** Fires on the booked alarm: show a verse, then book the next one. Never crashes, always books again. */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
@@ -255,6 +349,10 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (!st0.active) {
                     if (st0.pendingPopup != null) store.update { it.pendingPopup = null; it.pendingUntil = null }
                     Alarms.scheduleNextSafely(ctx, null) // a stale alarm after switching off: cancels it
+                    return@Thread
+                }
+                if (Snooze.active(LocalDateTime.now(), st0.snoozeUntil)) { // an alarm booked before «ذكّرني بعد ساعة»
+                    Alarms.scheduleNextSafely(ctx, null)
                     return@Thread
                 }
                 // This alarm may be a pop-up retry, a regular message, or (after a settings change) both.
