@@ -57,6 +57,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Notifications
@@ -75,6 +77,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -120,11 +123,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.ahmedkirak.rasayel.core.Bag
 import io.github.ahmedkirak.rasayel.core.Catalog
 import io.github.ahmedkirak.rasayel.core.Merge
 import io.github.ahmedkirak.rasayel.core.QuranText
 import io.github.ahmedkirak.rasayel.core.Schedule
 import io.github.ahmedkirak.rasayel.core.ScheduleSettings
+import io.github.ahmedkirak.rasayel.core.Snooze
 import io.github.ahmedkirak.rasayel.core.VerseRef
 import io.github.ahmedkirak.rasayel.ui.LocalExtra
 import io.github.ahmedkirak.rasayel.ui.QuranFont
@@ -206,7 +211,7 @@ class MainActivity : ComponentActivity() {
 // ------------------------------------------------------------------ helpers
 
 /** "23:05" -> "11:05 م" */
-private fun fmt12(hm: String): String {
+internal fun fmt12(hm: String): String {
     val m = Schedule.hm(hm)
     val h = m / 60
     val h12 = if (h % 12 == 0) 12 else h % 12
@@ -245,6 +250,7 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
     fun commit() {
         store.saveFromUi(st)
         Alarms.scheduleNext(ctx, st)
+        VerseWidget.refreshAsync(ctx) // the verse on it may have been removed
         rev++
     }
     // the alarm may have fired while we were away: pick up its last-fire / log
@@ -253,11 +259,29 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
             val disk = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.load() }
             if (disk.lastFire != st.lastFire || disk.log != st.log) {
                 st.lastFire = disk.lastFire
+                st.snoozeUntil = disk.snoozeUntil // a snooze always writes a log line
                 st.log.clear(); st.log.addAll(disk.log)
                 rev++
             }
             kotlinx.coroutines.delay(4000)
         }
+    }
+
+    /** The switch, or «شغّلها دلوقتي»: messages run again, a snooze is over. */
+    fun resumeNow(change: (AppState) -> Unit = {}) {
+        val d = store.update { it.snoozeUntil = null; change(it) }
+        st.snoozeUntil = null
+        st.lastFire = d.lastFire
+        Alarms.scheduleNext(ctx, d)
+        rev++
+    }
+
+    /** «دي لمستني»: the mark is the screen's, the bag is the alarm's, so the bag changes on disk. */
+    fun toggleLoved(id: String) {
+        val on = id !in st.loved
+        if (on) st.loved.add(id) else st.loved.remove(id)
+        commit()
+        store.update { if (on) Bag.love(it.bag, id, it.lastVerse) else Bag.unlove(it.bag, id) }
     }
 
     val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { rev++ }
@@ -298,13 +322,11 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
                             onToggle = { on ->
                                 st.active = on
                                 commit()
-                                if (on) { // count the interval from now, not from before it was off
-                                    val d = store.update { it.lastFire = LocalDateTime.now() }
-                                    st.lastFire = d.lastFire
-                                    Alarms.scheduleNext(ctx, d)
-                                    rev++
-                                }
+                                // count the interval from now, not from before it was off
+                                if (on) resumeNow { it.lastFire = LocalDateTime.now() }
                             },
+                            onLove = ::toggleLoved,
+                            onEndSnooze = { resumeNow() },
                             go = { screen = it },
                         )
                         Screen.Add -> AddScreen(quran, back = { screen = Screen.Home }) { su, a -> screen = Screen.Pick(su, a) }
@@ -329,7 +351,13 @@ private fun App(activity: ComponentActivity, store: Store, fromNotification: Str
                                 ctx.startActivity(Intent.createChooser(send, "تصدير الآيات"))
                             }) else null,
                         )
-                        is Screen.View -> ViewScreen(quran, s.id, back = { screen = Screen.Home })
+                        is Screen.View -> ViewScreen(
+                            quran, s.id,
+                            // no heart on a verse that isn't in the list any more: it wouldn't come
+                            loved = remember(tick, s.id) { if (s.id in store.active(st)) s.id in st.loved else null },
+                            onLove = { toggleLoved(s.id) },
+                            back = { screen = Screen.Home },
+                        )
                     }
                 }
             }
@@ -400,7 +428,8 @@ private fun Muted(text: String, modifier: Modifier = Modifier, align: TextAlign?
 @Composable
 private fun HomeScreen(
     q: Quran, st: AppState, tick: Int, ids: List<String>, fresh: Set<String>,
-    onRemove: (String) -> Unit, onUndo: (String) -> Unit, onToggle: (Boolean) -> Unit, go: (Screen) -> Unit,
+    onRemove: (String) -> Unit, onUndo: (String) -> Unit, onToggle: (Boolean) -> Unit,
+    onLove: (String) -> Unit, onEndSnooze: () -> Unit, go: (Screen) -> Unit,
 ) {
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -409,7 +438,7 @@ private fun HomeScreen(
     val notifOk = remember(tick) { Notifier.enabled(ctx) }
     val overlayOk = remember(tick) { Popup.allowed(ctx) }
     val overlay = rememberOverlayAsk(tick, overlayOk)
-    val next = remember(tick) { Schedule.nextFire(LocalDateTime.now(), st.settings, st.lastFire) }
+    val next = remember(tick) { Snooze.nextFire(LocalDateTime.now(), st.settings, st.lastFire, st.snoozeUntil) }
     var hero by remember(ids) { mutableStateOf(st.lastVerse?.takeIf { it in ids } ?: ids.firstOrNull()) }
 
     Scaffold(
@@ -458,6 +487,17 @@ private fun HomeScreen(
                     Switch(on, { onToggle(it) })
                 }
             }
+            if (st.active && Snooze.active(LocalDateTime.now(), st.snoozeUntil)) item {
+                val until = st.snoozeUntil!!
+                Row(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(start = 14.dp, end = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("ساكتة لحد ${fmt12("%02d:%02d".format(until.hour, until.minute))}", fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onEndSnooze) { Text("شغّلها دلوقتي") }
+                }
+            }
             // What's still missing, right under the switch, so a new install never needs Settings.
             // Each row goes away by itself once the permission is on (checked again on resume).
             val askNotif = st.active && needsNotifications(st, overlayOk) && !notifOk
@@ -489,7 +529,14 @@ private fun HomeScreen(
                 SectionCard { Muted("مفيش آيات شغالة. دوس «أضف آية»، أو رجّع الآيات الافتراضية من الإعدادات.") }
             }
             items(ids, key = { it }) { id ->
-                VerseCard(q, id, id in fresh, onOpen = { go(Screen.View(id)) }) {
+                VerseCard(q, id, id in fresh, remember(tick, id) { id in st.loved }, onOpen = { go(Screen.View(id)) }, onLove = {
+                    val on = id !in st.loved
+                    onLove(id)
+                    scope.launch {
+                        snack.currentSnackbarData?.dismiss()
+                        if (on) snack.showSnackbar("هتظهرلك أكتر", withDismissAction = true)
+                    }
+                }) {
                     onRemove(id)
                     scope.launch {
                         snack.currentSnackbarData?.dismiss()
@@ -534,7 +581,10 @@ private fun HeroCard(q: Quran, id: String, next: LocalDateTime?, onOpen: () -> U
 }
 
 @Composable
-private fun VerseCard(q: Quran, id: String, isNew: Boolean, onOpen: () -> Unit, onRemove: () -> Unit) {
+private fun VerseCard(
+    q: Quran, id: String, isNew: Boolean, loved: Boolean,
+    onOpen: () -> Unit, onLove: () -> Unit, onRemove: () -> Unit,
+) {
     val ref = VerseRef.parse(id)
     val x = LocalExtra.current
     Surface(
@@ -549,10 +599,22 @@ private fun VerseCard(q: Quran, id: String, isNew: Boolean, onOpen: () -> Unit, 
                 if (ref.isPartial) { Spacer(Modifier.width(6.dp)); Pill("جزء", MaterialTheme.colorScheme.surfaceVariant, x.muted) }
                 if (isNew) { Spacer(Modifier.width(6.dp)); Pill("جديد", x.goldSoft, x.gold) }
                 Spacer(Modifier.weight(1f))
+                LoveButton(loved, onLove, 20.dp)
                 IconButton(onClick = onRemove) { Icon(Icons.Filled.Close, "شيل", tint = x.muted, modifier = Modifier.size(18.dp)) }
             }
             Text(q.text(ref), style = QuranStyle, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(end = 12.dp))
         }
+    }
+}
+
+/** «دي لمستني»: a marked verse comes more often. */
+@Composable
+private fun LoveButton(loved: Boolean, onClick: () -> Unit, size: androidx.compose.ui.unit.Dp = 24.dp) {
+    IconToggleButton(checked = loved, onCheckedChange = { onClick() }) {
+        Icon(
+            if (loved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "دي لمستني",
+            tint = if (loved) LocalExtra.current.gold else LocalExtra.current.muted, modifier = Modifier.size(size),
+        )
     }
 }
 
@@ -756,7 +818,7 @@ private fun NotificationMock(label: String, text: String) {
 // ------------------------------------------------------------------ reader
 
 @Composable
-private fun ViewScreen(q: Quran, id: String, back: () -> Unit) {
+private fun ViewScreen(q: Quran, id: String, loved: Boolean?, onLove: () -> Unit, back: () -> Unit) {
     if (!q.isValid(id)) { // never expected: ids are checked before they get here
         LaunchedEffect(id) { back() }
         return
@@ -768,6 +830,7 @@ private fun ViewScreen(q: Quran, id: String, back: () -> Unit) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background, topBar = {
         Column(Modifier.statusBarsPadding()) {
             TopBar("", back) {
+                if (loved != null) LoveButton(loved, onLove)
                 IconButton(onClick = { sharing = true }) { Icon(Icons.Filled.Share, "شارك") }
             }
         }
@@ -779,6 +842,10 @@ private fun ViewScreen(q: Quran, id: String, back: () -> Unit) {
             Icon(Icons.Filled.Star, null, tint = x.gold, modifier = Modifier.size(22.dp))
             Spacer(Modifier.height(14.dp))
             Pill(q.label(ref), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+            if (loved == true) {
+                Spacer(Modifier.height(10.dp))
+                Muted("دي لمستني: بتظهرلك أكتر من غيرها", align = TextAlign.Center)
+            }
             Spacer(Modifier.height(26.dp))
             val big = QuranStyle.copy(fontSize = 28.sp, lineHeight = 58.sp, textAlign = TextAlign.Center)
             if (ref.isPartial) {
@@ -821,7 +888,7 @@ private fun SettingsScreen(
     val s = st.settings
     var picking by remember { mutableStateOf<Pair<String, (String) -> Unit>?>(null) }
     fun set(f: (ScheduleSettings) -> ScheduleSettings) = onChange { it.settings = f(it.settings) }
-    val next = remember(tick, s) { Schedule.nextFire(LocalDateTime.now(), s, st.lastFire) }
+    val next = remember(tick, s) { Snooze.nextFire(LocalDateTime.now(), s, st.lastFire, st.snoozeUntil) }
     val exactOk = remember(tick) { Alarms.canExact(ctx) }
     val overlayOk = remember(tick) { Popup.allowed(ctx) }
     val notifOk = remember(tick) { Notifier.enabled(ctx) }

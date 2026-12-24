@@ -5,6 +5,7 @@ package io.github.ahmedkirak.rasayel.core
 
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlin.random.Random
 
 // ---------------------------------------------------------------- verse ids
 
@@ -240,6 +241,72 @@ object PopupRetry {
 
     /** Still inside the window (a few seconds early counts: alarms are not to the second). */
     fun open(now: LocalDateTime, until: LocalDateTime): Boolean = now.isBefore(until.minusSeconds(5))
+}
+
+/**
+ * Android only: «اسكت ساعة» on the verse notification. No message goes out until the hour is
+ * over; then the schedule carries on as it was (same times, same quiet hours).
+ */
+object Snooze {
+    const val MINUTES = 60L
+
+    /** Whole minutes, like the schedule. */
+    fun until(now: LocalDateTime): LocalDateTime = now.plusMinutes(MINUTES).withSecond(0).withNano(0)
+
+    /** Still silent. A time further away than a snooze can be means the clock was moved back: ignored. */
+    fun active(now: LocalDateTime, until: LocalDateTime?): Boolean =
+        until != null && now.isBefore(until) && !until.isAfter(now.plusMinutes(MINUTES))
+
+    /** [Schedule.nextFire], but not before the snooze ends. A slot right at its end still counts. */
+    fun nextFire(now: LocalDateTime, s: ScheduleSettings, lastFire: LocalDateTime?, until: LocalDateTime?): LocalDateTime =
+        Schedule.nextFire(if (active(now, until)) maxOf(now, until!!.minusMinutes(1)) else now, s, lastFire)
+}
+
+// ---------------------------------------------------------------- shuffle bag
+
+/**
+ * Android only for now: the shuffle bag with «دي لمستني». Every verse comes once per round, a
+ * loved one [LOVED_TIMES] times, and never the same verse twice in a row.
+ */
+object Bag {
+    const val LOVED_TIMES = 3
+
+    /** A new round. [last] is the verse shown last, so the round doesn't open with it if it can help it. */
+    fun fill(active: List<String>, loved: Set<String>, last: String?, rnd: Random = Random.Default): List<String> {
+        // Copy i of n lands somewhere in the i-th n-th of the round: spread out, not bunched up.
+        val order = active.flatMap { id ->
+            val n = if (id in loved) LOVED_TIMES else 1
+            (0 until n).map { i -> (i + rnd.nextDouble()) / n to id }
+        }.sortedBy { it.first }.map { it.second }
+        val out = ArrayList<String>(order.size)
+        val held = ArrayList<String>() // would repeat the one before: waits for the next free place
+        for (id in order) {
+            if (id == (out.lastOrNull() ?: last)) held.add(id) else out.add(id)
+            val i = held.indexOfFirst { it != (out.lastOrNull() ?: last) }
+            if (i >= 0) out.add(held.removeAt(i))
+        }
+        // Extra copies with no free place are dropped (few verses); a verse itself never is.
+        for (id in held) if (id !in out) out.add(id)
+        return out
+    }
+
+    /** Just loved: its extra copies go into the round already running, so it's felt right away. */
+    fun love(bag: MutableList<String>, id: String, last: String?, rnd: Random = Random.Default) {
+        while (bag.count { it == id } < LOVED_TIMES) {
+            val free = (0..bag.size).filter { i ->
+                (if (i == 0) last else bag[i - 1]) != id && bag.getOrNull(i) != id
+            }
+            bag.add(free.randomOrNull(rnd) ?: return, id)
+        }
+    }
+
+    /** No longer loved: back to at most once in this round. */
+    fun unlove(bag: MutableList<String>, id: String) {
+        val first = bag.indexOf(id)
+        if (first < 0) return
+        bag.removeAll { it == id }
+        bag.add(first, id)
+    }
 }
 
 // ---------------------------------------------------------------- search

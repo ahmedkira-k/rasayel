@@ -2,6 +2,7 @@ package io.github.ahmedkirak.rasayel
 
 import android.content.Context
 import io.github.ahmedkirak.rasayel.core.Arabic
+import io.github.ahmedkirak.rasayel.core.Bag
 import io.github.ahmedkirak.rasayel.core.Catalog
 import io.github.ahmedkirak.rasayel.core.CatalogEntry
 import io.github.ahmedkirak.rasayel.core.Merge
@@ -118,6 +119,8 @@ data class AppState(
     var pendingUntil: LocalDateTime? = null,
     var textVersion: Int = QuranText.TEXT_VERSION, // word numbering of saved ids (see QuranText)
     var announcedCatalogVersion: Int = 0,  // last catalog whose new verses got a notification
+    val loved: MutableList<String> = mutableListOf(), // «دي لمستني»: shown more often (see Bag)
+    var snoozeUntil: LocalDateTime? = null, // «اسكت ساعة»: no messages before this (see Snooze)
 ) {
     companion object {
         /**
@@ -211,6 +214,8 @@ class Store(private val ctx: Context) {
             pendingUntil = o.optString("pending_until", "").takeIf { it.isNotEmpty() }?.let(LocalDateTime::parse),
             textVersion = o.optInt("text_version", 1),
             announcedCatalogVersion = o.optInt("announced_catalog_version", 0),
+            loved = o.optJSONArray("loved").strings().toMutableList(),
+            snoozeUntil = o.optString("snooze_until", "").takeIf { it.isNotEmpty() }?.let(LocalDateTime::parse),
         ).also { if (it.textVersion < QuranText.TEXT_VERSION) migrateText(it) }
     }
 
@@ -257,6 +262,8 @@ class Store(private val ctx: Context) {
             .put("pending_until", st.pendingUntil?.toString() ?: "")
             .put("text_version", st.textVersion)
             .put("announced_catalog_version", st.announcedCatalogVersion)
+            .put("loved", JSONArray(st.loved))
+            .put("snooze_until", st.snoozeUntil?.toString() ?: "")
         val tmp = File(ctx.filesDir, "state.json.tmp")
         tmp.writeText(o.toString(1))
         if (!tmp.renameTo(file)) { // shouldn't happen on Android; don't lose the write if it does
@@ -279,9 +286,11 @@ class Store(private val ctx: Context) {
             st.pendingPopup = disk.pendingPopup
             st.pendingUntil = disk.pendingUntil
             st.announcedCatalogVersion = disk.announcedCatalogVersion
+            st.snoozeUntil = disk.snoozeUntil // set from the notification; the screen ends it with its own update
             disk.user.seenCatalogVersion = st.user.seenCatalogVersion
             disk.user.disabledDefaults.apply { clear(); addAll(st.user.disabledDefaults) }
             disk.user.custom.apply { clear(); addAll(st.user.custom) }
+            disk.loved.apply { clear(); addAll(st.loved) }
             disk.settings = st.settings
             disk.display = st.display
             disk.theme = st.theme
@@ -297,14 +306,16 @@ class Store(private val ctx: Context) {
         return Merge.active(catalog, st.user).filter { q.isValid(it) }
     }
 
-    /** Next verse from a shuffle bag: every active verse once before any repeats. */
+    /** The verse to show where there's room for one (home screen card, widget): the last one that came, or the first. */
+    fun current(st: AppState): String? = active(st).let { ids -> st.lastVerse?.takeIf { it in ids } ?: ids.firstOrNull() }
+
+    /** Next verse from a shuffle bag: every active verse once a round, loved ones more often. */
     fun pickNext(st: AppState): String? {
         val active = active(st)
         if (active.isEmpty()) return null
         st.bag.retainAll(active.toSet())
         if (st.bag.isEmpty()) {
-            st.bag.addAll(active.shuffled())
-            if (st.bag.size > 1 && st.bag.first() == st.lastVerse) st.bag.add(st.bag.removeAt(0))
+            st.bag.addAll(Bag.fill(active, st.loved.toSet(), st.lastVerse))
         }
         return st.bag.removeAt(0).also { st.lastVerse = it }
     }
