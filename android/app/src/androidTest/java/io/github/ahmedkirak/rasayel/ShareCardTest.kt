@@ -107,7 +107,7 @@ class ShareCardTest {
     @Test fun tcH06_textShareKeepsVerseAndReference() {
         val i = ShareCard.textIntent(short, "الرعد · 28")
         assertEquals("text/plain", i.type)
-        assertEquals("$short\n﴿الرعد · 28﴾", i.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals("${SystemFont.verse(short)}\n﴿الرعد · 28﴾", i.getStringExtra(Intent.EXTRA_TEXT))
     }
 
     @Test fun tcH07_chosenDesignIsRemembered() {
