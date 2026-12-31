@@ -43,6 +43,7 @@ page and the Play Data safety answers promise it.
 | `android/.../Data.kt` | Quran text loading, `state.json` store, shuffle bag |
 | `android/.../MainActivity.kt` | All Compose UI (RTL forced) |
 | `android/.../Popup.kt` | Overlay pop-up (SYSTEM_ALERT_WINDOW) |
+| `CHANGELOG.md` | What's new per version, and **which version is on Google Play now** (top of the file). Add user-visible changes under «الجاية» in the same PR; move the mark after each Play upload |
 | `android/.../ShareCard.kt`, `ShareArt.kt` | "Share verse as image": styles are drawn in code (Canvas), no image assets |
 | `android/app/src/test` | JVM unit tests (read `data/*_tests.json`) |
 | `android/app/src/androidTest` | On-device tests (emulator in CI, Firebase Test Lab) |
