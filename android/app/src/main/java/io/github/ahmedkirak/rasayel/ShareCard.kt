@@ -243,7 +243,7 @@ object ShareCard {
 
     fun textIntent(text: String, label: String) = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, "$text\n﴿$label﴾")
+        putExtra(Intent.EXTRA_TEXT, "${SystemFont.verse(text)}\n﴿$label﴾")
     }
 }
 
