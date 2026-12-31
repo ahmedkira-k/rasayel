@@ -23,7 +23,7 @@
 - [x] نتايج مراجعة الكود (Codex) وتصليح المهم منها: اتعمل في PR #1.
 - [ ] تأكيد إن نوتفكيشن الويندوز المجدولة بتطلع بعد التصليح (مش شرط لـ Google Play).
 - [x] موقع صغير للأبلكيشن وصفحة الخصوصية: https://rasayel.ahmedkira.dev
-- [x] الرفع على Google Play (النسخة المرفوعة `1.0.2`، والجديد بعدها في `CHANGELOG.md`): الخطوات والإجابات في `store/PLAY_CONSOLE.md` و`store/CLOSED_TEST.md`.
+- [x] النشر على Google Play (النسخة المرفوعة `1.0.3`، والجديد بعدها في `CHANGELOG.md`): الخطوات والإجابات في `store/PLAY_CONSOLE.md` و`store/CLOSED_TEST.md`.
 
 ## مش هنعمله (عشان يفضل خفيف)
 
