@@ -7,7 +7,7 @@
 
 > بعد كل رفعة على Play: غيّر الرقم والـ versionCode واللينكين اللي فوق، وحوّل «الجاية» لرقم النسخة وتاريخها، وابدأ «الجاية» جديدة.
 
-## الجاية: 1.1.0 (لسه مترفعتش)
+## بعد 1.0.3: 1.1.0 (لسه مترفعتش)
 
 - زرارين في الإشعار وعلى الكارت: **«آية تانية»** بتبدّل الآية في مكانها، و**«ذكّرني بعد ساعة»** بتأجّل الرسايل ساعة، وبعدها نفس الآية ترجعلك. تقدر ترجّعها بدري من الصفحة الرئيسية.
 - **ويدجت على الشاشة الرئيسية** بآخر آية وصلتك، بالخط القرآني، وبتتغيّر مع كل رسالة.
@@ -25,6 +25,21 @@
 • Two buttons on the notification and the card: another verse, and remind me in an hour
 • A home screen widget with your latest verse
 • Mark a verse that touched you and it will come more often
+</en-US>
+```
+
+## الجاية: 1.0.3 (لسه مترفعتش)
+
+- تصليح مكان الشدّة في اسم «الله» في الإشعار وفي الآية اللي بتتبعت كنص: في بعض الموبايلات كانت بتظهر على الهاء بدل اللام. نص القرآن نفسه متغيّرش.
+
+كلام «What's new» الجاهز لـ Play Console:
+
+```
+<ar>
+• تصليح مكان الشدّة في اسم «الله» في الإشعارات وعند إرسال الآية كنص على بعض الموبايلات
+</ar>
+<en-US>
+• Fixed the position of the shadda in the name of Allah in notifications and in verses shared as text, on some phones
 </en-US>
 ```
 

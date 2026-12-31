@@ -283,7 +283,7 @@ object Notifier {
         ensureChannels(ctx)
         val q = Quran.get(ctx)
         val ref = VerseRef.parse(id)
-        val text = q.text(ref)
+        val text = SystemFont.verse(q.text(ref)) // the notification is drawn with the phone's font
         val n = Notification.Builder(ctx, CH_VERSE)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(q.label(ref))

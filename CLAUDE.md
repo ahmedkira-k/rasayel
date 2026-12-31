@@ -89,6 +89,9 @@ both test suites pass. Never hand-edit the vector files to make a test pass.
   (in either core) silently breaks every saved partial id, defaults and users' own. Don't.
 - Search normalises Arabic (diacritics, letter forms) only for matching; displayed text is the
   original.
+- Text drawn with a font we don't choose (the notification, share as text) goes through
+  `SystemFont.verse()`: it adds an invisible joiner inside «لله» at the last moment, because some
+  phone fonts otherwise put the shadda on the heh. Never store or compare that text.
 - Attribution to Tanzil and the font must stay in the app and in `ATTRIBUTION.md`.
 
 Adding default verses: bump `catalog_version` in `data/verses.json` by one and give the new

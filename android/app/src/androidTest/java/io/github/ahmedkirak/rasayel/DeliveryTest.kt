@@ -42,7 +42,7 @@ class DeliveryTest {
         val q = Quran.get(ctx)
         val ref = VerseRef.parse(id)
         assertEquals(q.label(ref), n!!.notification.extras.getString(Notification.EXTRA_TITLE))
-        assertEquals(q.text(ref), n.notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals(SystemFont.verse(q.text(ref)), n.notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
         assertEquals(Notifier.CH_VERSE, n.notification.channelId)
         assertNotNull("tapping must open the app", n.notification.contentIntent)
         assertTrue(lastLog().startsWith("إشعار"))
