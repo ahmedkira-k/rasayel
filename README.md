@@ -9,7 +9,7 @@
 
 ## التنزيل
 
-- **Google Play:** قريب (في الاختبار المقفول دلوقتي).
+- **Google Play (أندرويد):** [نزّل رسايل](https://play.google.com/store/apps/details?id=app.rasayel)
 - **آخر نسخة تجريبية:** صفحة [Releases → preview](../../releases/tag/preview)
   - Android: `rasayel-preview.apk` موقّعة release، بتتبني مع كل merge على main وبتتثبت فوق اللي قبلها (فعّل «التثبيت من مصادر غير معروفة» للمتصفح)
   - Windows: `Rasayel-windows-preview.zip` ← فك الضغط وشغّل `Rasayel.exe`
