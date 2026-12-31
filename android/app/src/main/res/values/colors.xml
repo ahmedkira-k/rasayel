@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen widget: the same colours as the pop-up card (Popup.kt) -->
+<resources>
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_text">#1C1B18</color>
+    <color name="widget_accent">#0F6B53</color>
+    <color name="widget_stroke">#E6E0D3</color>
+</resources>

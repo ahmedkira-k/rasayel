@@ -47,7 +47,7 @@ class StoreTest {
             st.display = "popup"; st.theme = "dark"; st.popupFallback = false; st.popupSeconds = 15; st.active = false
             st.lastFire = t; st.lastVerse = "94:5"; st.bag.addAll(listOf("2:152", "2:153"))
             st.user.custom.add("1:2"); st.user.disabledDefaults.add("13:28")
-            st.log.add("line"); st.pendingPopup = "2:186"; st.pendingUntil = t.plusMinutes(20)
+            st.log.add("line"); st.loved.add("1:2"); st.snoozeUntil = t.plusMinutes(60); st.pendingPopup = "2:186"; st.pendingUntil = t.plusMinutes(20)
         }
         val st = store.load()
         val s = st.settings
@@ -58,7 +58,7 @@ class StoreTest {
         assertEquals(15, st.popupSeconds); assertFalse(st.active)
         assertEquals(t, st.lastFire); assertEquals("94:5", st.lastVerse); assertEquals(listOf("2:152", "2:153"), st.bag)
         assertEquals(listOf("1:2"), st.user.custom); assertEquals(listOf("13:28"), st.user.disabledDefaults)
-        assertEquals(listOf("line"), st.log); assertEquals("2:186", st.pendingPopup); assertEquals(t.plusMinutes(20), st.pendingUntil)
+        assertEquals(listOf("line"), st.log); assertEquals(listOf("1:2"), st.loved); assertEquals(t.plusMinutes(60), st.snoozeUntil); assertEquals("2:186", st.pendingPopup); assertEquals(t.plusMinutes(20), st.pendingUntil)
     }
 
     @Test fun tcS03_corruptFileIsKeptAsideAndAppStartsFresh() {

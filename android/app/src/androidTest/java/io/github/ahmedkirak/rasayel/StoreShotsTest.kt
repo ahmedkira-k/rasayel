@@ -58,6 +58,30 @@ class StoreShotsTest {
         Env.sh("screencap -p $dir/$name.png")
     }
 
+    /** Widgets inflated into an overlay on the launcher: pinning a real one needs a system dialog. */
+    private fun widgetShot(name: String) {
+        val ctx = Env.ctx
+        val d = ctx.resources.displayMetrics.density
+        val wm = ctx.getSystemService(android.view.WindowManager::class.java)
+        val box = android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.VERTICAL }
+        Env.inst.runOnMainSync {
+            for ((id, w, h) in listOf(Triple("94:5", 320, 110), Triple("13:28", 320, 150), Triple("2:286", 320, 200))) {
+                val size = android.os.Bundle().apply {
+                    putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, w)
+                    putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, h)
+                }
+                box.addView(VerseWidget.views(ctx, id, size).apply(ctx, box),
+                    android.widget.LinearLayout.LayoutParams((w * d).toInt(), (h * d).toInt()).apply { topMargin = (12 * d).toInt() })
+            }
+            wm.addView(box, android.view.WindowManager.LayoutParams(
+                -2, -2, android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, android.graphics.PixelFormat.TRANSLUCENT))
+        }
+        Thread.sleep(1200)
+        Env.sh("screencap -p $dir/site/$name.png")
+        Env.inst.runOnMainSync { wm.removeView(box) }
+    }
+
     private fun text(s: String) = compose.onNodeWithText(s)
     private fun label(id: String) = Quran.get(Env.ctx).label(VerseRef.parse(id))
 
@@ -126,6 +150,15 @@ class StoreShotsTest {
         Env.sh("cmd statusbar collapse")
         Env.ctx.getSystemService(android.app.NotificationManager::class.java).cancelAll()
         Thread.sleep(1200)
+
+        // The widget as a home screen draws it, in both themes, at its default and a bigger size.
+        for (night in listOf("no", "yes")) {
+            Env.sh("cmd uimode night $night")
+            Thread.sleep(1500)
+            widgetShot("widget_night_$night")
+        }
+        Env.sh("cmd uimode night no")
+        Thread.sleep(1500)
 
         Popup.show(Env.ctx, "13:28", "light", 20)
         Thread.sleep(1200)

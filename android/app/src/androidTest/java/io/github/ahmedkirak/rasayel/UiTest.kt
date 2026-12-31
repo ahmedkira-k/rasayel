@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.performClick
@@ -96,6 +98,30 @@ class UiTest {
         text("تراجع").performClick()
         text(count(defaults)).assertExists()
         settled { Env.state().user.disabledDefaults.isEmpty() }
+    }
+
+    @Test fun tcU07_markAVerseAsLovedAndBack() {
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("دي لمستني"))
+        val first = Env.store().catalog.verses.first().id
+        val heart = compose.onAllNodes(hasContentDescription("دي لمستني")).onFirst()
+        heart.assertIsOff().performClick()
+        settled { Env.state().loved == listOf(first) }
+        heart.assertIsOn()
+        val label = Quran.get(Env.ctx).label(io.github.ahmedkirak.rasayel.core.VerseRef.parse(first))
+        compose.onAllNodesWithText(label).onFirst().performClick()
+        text("دي لمستني: بتظهرلك أكتر من غيرها").assertExists()
+        compose.onNodeWithContentDescription("دي لمستني").performClick()
+        settled { Env.state().loved.isEmpty() }
+        text("دي لمستني: بتظهرلك أكتر من غيرها").assertDoesNotExist()
+    }
+
+    @Test fun tcU08_homeShowsTheSnoozeAndEndsIt() {
+        text("شغّلها دلوقتي").assertDoesNotExist()
+        Alarms.snooze(Env.ctx, Env.store())
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("شغّلها دلوقتي").fetchSemanticsNodes().isNotEmpty() }
+        text("شغّلها دلوقتي").performClick()
+        text("شغّلها دلوقتي").assertDoesNotExist()
+        settled { Env.state().snoozeUntil == null }
     }
 
     @Test fun tcU04_openAVerse() {

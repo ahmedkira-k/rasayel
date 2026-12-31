@@ -33,6 +33,7 @@ pyw -m rasayel
 - لستة آيات افتراضية، تقدر تشيل منها وتضيف عليها (آية، كذا آية ورا بعض، أو جزء من آية).
 - البحث بكلام الآية أو اختيار السورة والرقم.
 - التوقيت: كل فترة ثابتة (مع ساعات هدوء)، أو مواعيد ثابتة، أو عشوائي جوه وقت معين.
+- في الأندرويد: زرارين في الإشعار وعلى الكارت («آية تانية» و«ذكّرني بعد ساعة»)، وويدجت للشاشة الرئيسية، و«دي لمستني» للآيات اللي عايزها تظهر أكتر.
 - التحديثات بتزوّد آيات جديدة وتشغّلها، ومعاها نوتفكيشن تعرّفك، من غير ما تلمس اختياراتك.
 
 ## الريبو
@@ -54,7 +55,7 @@ pyw -m rasayel
 ### الـ Release
 
 من GitHub (حتى من الموبايل): Actions ← release ← Run workflow ← اكتب رقم النسخة (مثلًا `1.0.1`) ← APK موقّع + AAB لـ Google Play + zip للويندوز على صفحة Releases، والـ tag بيتعمل لوحده.
-أو من الكمبيوتر: `git tag v1.0.1 && git push --tags`. خطوات Google Play كلها في [`store/PLAY_CONSOLE.md`](store/PLAY_CONSOLE.md).
+أو من الكمبيوتر: `git tag v1.0.1 && git push --tags`. الجديد في كل نسخة، والنسخة اللي على Play دلوقتي، في [`CHANGELOG.md`](CHANGELOG.md). خطوات Google Play كلها في [`store/PLAY_CONSOLE.md`](store/PLAY_CONSOLE.md).
 
 مفتاح الرفع (upload key) مش موجود في الريبو خالص. هو في GitHub Secrets جوه الـ Environment اسمه `release`
 (`UPLOAD_KEYSTORE_B64` و `UPLOAD_KEYSTORE_PASSWORD`)، والـ Environment ده مسموح بيه بس لـ `main` وتاجات `v*`،
